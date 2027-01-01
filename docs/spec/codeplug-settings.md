@@ -103,6 +103,7 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x0007 | Start tone | record | The signaling tone of a transmission's start: outputs and chain (3.3) | `sig_dmr[0]`, `sig_fm[0]`, `sig_hz[0]`, `sig_ms[0]` | Signaling tones in the build (`CONFIG_SIG_TONES`) |
 | 0x0008 | End tone | record | The same for a transmission's end | `sig_dmr[1]`, `sig_fm[1]`, `sig_hz[1]`, `sig_ms[1]` | `CONFIG_SIG_TONES` |
 | 0x0009 | Idle tone | record | The same for a reception's end (no on-air output) | `sig_dmr[2]`, `sig_fm[2]`, `sig_hz[2]`, `sig_ms[2]` | `CONFIG_SIG_TONES` |
+| 0x000A | FM broadcast | bool | Broadcast FM (Tools > FM radio, the VFO below 108 MHz) on or off; the radio's own Settings toggle is the same setting, the last change wins | `ui_look` bit 6 (`SETTINGS_LOOK_BCAST_OFF`, set: off) | `CONFIG_BCAST_FM` |
 | 0x0100 | Systems | record list | 0x0100-0x01FF: system n's record ([channel-modes.md](channel-modes.md) 7.1) | none (codeplug data) | the system's type built |
 | 0x0200 | System entries | record list | 0x0200-0x02FF: a system's sites, channels and plan rows ([channel-modes.md](channel-modes.md) 7.2) | none | the system's type built |
 | 0x0300 | System secrets | record list | 0x0300-0x03FF: system n's own secret ([channel-modes.md](channel-modes.md) 7.4) | none | the system's type built |
@@ -113,6 +114,7 @@ continuation keeps the reserved bytes and the header length as it found them.
 | 0x1000 | Targets | record list | 0x1000-0x17FF: call targets the contact record can't hold ([channel-modes.md](channel-modes.md) 5.2) | none | a kind that uses them built |
 | 0x1800 | Target lists | record list | 0x1800-0x18FF: receive lists of targets ([channel-modes.md](channel-modes.md) 5.3) | none | a kind that uses them built |
 | 0x1900 | Traffic keys | record list | 0x1900-0x1CFF: keys that encrypt traffic, each a system's ([channel-modes.md](channel-modes.md) 5.4) | none | a type that uses them built |
+| 0x1E00 | Menu settings | record list | 0x1E00-0x1EFF (JARFF): the radio's Settings row whose setting id is key - 0x1E00, an int each (3.4) | the row's setting (the settings store) | `CONFIG_UI_SETTINGS`; a row the build has |
 | 0x1D00 | Zone tags | record list | 0x1D00-0x1DFF: reserved for per-zone mode records ([channel-modes.md](channel-modes.md) 5.6) | none | none yet |
 
 **Radio's own copy** is the setting's field in the settings store ([settings-store.md](settings-store.md) 3). Every
@@ -201,6 +203,24 @@ it had them, and the other five follow):
   clamped (3.1).
 - A record whose key is present holds over the radio's own copy (5.2). The radio writes the whole record when one of
   its fields changes from the menu, and keeps the bytes after the 32nd (4).
+
+### 3.4 The menu settings (JARFF)
+
+Every row of the radio's Settings menu that holds a value (a toggle, a list or a number; not an action) is a key:
+0x1E00 plus the row's setting id (`ui_setting_t`, `core/ui/ui_svc.h`), the value an int (a toggle 0 or 1, a list one of
+its values, a number in its range). Settings > Keys' rows are among them, a press and a long press per programmable
+key. Rows with a key of their own above (the tones 0x0003-0x0006, broadcast FM 0x000A, the signaling tones), the
+frequency trim (each radio's own calibration) and the privacy key (a secret) have none.
+
+- **A written codeplug sets them.** When `codeplug_serial()` or `codeplug_kv_serial()` moves on, every key present
+  whose value the row takes is set as the menu would set it (`ui_menu_key_apply`); one the row doesn't take, or for a
+  row the build doesn't have, is ignored.
+- **The radio can still change them, and the last change wins.** A setting changed on the radio (the menu, a key, the
+  knob) goes back over its key a few seconds after the settings are still, if the codeplug holds that key, so a CPS
+  read shows it and a later write of an unchanged key doesn't put the old value back. A setting whose key is absent
+  stays the radio's own.
+- The Codeplug Editor's rows come from the firmware's own menu tables (`tests/host/uiSim --catalog`,
+  `tools/menu_catalog.py`, `site/static/js/codeplug/menu_catalog.js`), with the radio's translations.
 
 ## 4. Rules for readers and writers
 

@@ -2,7 +2,7 @@
 
 # 安装
 
-在电台上安装 RadioFoundry、更新、备份与恢复，推荐使用项目网站 [radiofoundry.org](https://radiofoundry.org/flash/index.html) 上的**网页安装器**。它运行在基于 Chromium 的浏览器（Chrome、Edge）中，无需安装任何东西。你载入其中的文件不会离开你的电脑。这里的任何操作都不会改动电台的校准。
+在电台上安装 RadioFoundry、更新、备份与恢复，推荐使用项目网站 radiofoundry.org 上的**网页安装器**。它运行在基于 Chromium 的浏览器（Chrome、Edge）中，无需安装任何东西。你载入其中的文件不会离开你的电脑。这里的任何操作都不会改动电台的校准。
 
 命令行工具 **rfoundry** 可在终端中完成同样的工作。它是进阶选项：用于脚本、无法与电台通信的浏览器，或本地构建（[进阶：命令行 rfoundry](#advanced-rfoundry-on-the-command-line)）。
 
@@ -23,7 +23,7 @@
 
 ## 用网页安装器安装
 
-打开[网页安装器](https://radiofoundry.org/flash/index.html)，选择**安装**，然后按步骤操作（已经运行 RadioFoundry 的电台：[更新 RadioFoundry](#updating-radiofoundry)）：
+打开网页安装器，选择**安装**，然后按步骤操作（已经运行 RadioFoundry 的电台：[更新 RadioFoundry](#updating-radiofoundry)）：
 
 1. **电台。** 选择你的电台。
 2. **构建。** 选择**完整**（电台支持的全部功能）、**业余**、**商用**，或用**自定义**逐个挑选功能。电台不支持的功能会被标出。自定义构建在你继续时生成，用时不到一分钟。当浏览器请求某种电台能显示、但构建未包含的语言时，页面会提示将其加入（电台上的 设置 > 显示 > 语言，见[设置](17-settings.md)）。**电台语言**选择电台启动时使用的语言；构建包含该语言时，预设为页面语言。选择构建未包含的语言会把它加入构建。之后可在电台上更改。构建对电台来说过大时，会说明超出多少：在**自定义**中关掉一些功能，或选择更小的构建，然后重新构建。

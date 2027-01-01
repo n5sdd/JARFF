@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Stephen Davidson (Classic screen style and themes)
 // The radio's own settings, kept across power cycles (docs/spec/settings-store.md): where the radio was (zone,
 // channel, VFO), the VFO's settings and the user's preferences. Stored as versioned records appended to a ring of
 // flash sectors (board.flash->map settings area): a record is valid only once its commit word is programmed, so a
@@ -22,6 +23,11 @@
 #define SETTINGS_NAME_LEN	16
 #define SETTINGS_PRIVACY_KEYS	4
 #define SETTINGS_UNSET8		0xFFu	// "not set: the radio's default" in an 8-bit field
+// Zones whose last channel and scan priority channel are kept (settings_t.zone_last, zone_prio). A board short of RAM
+// keeps fewer (MCU_DEFS in its board.mk): the settings record and every copy of it shrink with it
+#ifndef SETTINGS_ZONE_LAST
+#define SETTINGS_ZONE_LAST	128
+#endif
 #define SETTINGS_ROAM_ZONE_BYTES	10	// roaming zone bits for zones 0..79
 
 // Fields are only ever appended (docs/spec/settings-store.md 3); a record written by an older firmware fills the
@@ -258,10 +264,28 @@ typedef struct {
 	uint8_t sig_fm[3];
 	uint8_t bt_off;			// Settings > Connections > Bluetooth off (board_bt_enable; was reserved11[0]: an
 					// older record reads 0, on, as before)
-	uint8_t reserved11;		// 0
+	uint8_t ui_look;		// the screen's look (was reserved11: an older record reads 0, the Classic style
+					// and the theme in settings_t.theme): bits 0-4 a theme past the first four, + 1 (0: the
+					// one in theme), bit 7 SETTINGS_LOOK_STANDARD. Through settings_ui_theme / _style
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
+	// JARFF: Settings > Talk & listen > Scan speed, 1 (slower than before) to 10 (the fastest);
+	// 0, an older record, is 3, the speed scan had before (appended: radio_scan_speed_set). Bit 7,
+	// SETTINGS_SCAN_PLAIN: Settings > Talk & listen > Scan screen shows the word alone (0, an older record: channels)
+	uint8_t scan_speed;
+	// Settings > Talk & listen > Zone remembers channel off (0, an older record: on): radio_zone_memory_set
+	uint8_t zone_memory_off;
+	// Settings > Talk & listen > Scan trunked P25 off (0, an older record: on): radio_scan_trunk_set
+	uint8_t scan_trunk_off;
+	// Settings > Talk & listen > P25 talkgroup shows (JARFF v0.2.9): 0 its name from the contacts
+	// (an older record; the number when no contact names it), 1 its number. UI_SET_P25_TG
+	uint8_t p25_tg_number;
+	// The channel each zone was last on (JARFF v0.2.6), by codeplug channel number, 0 = none: a
+	// zone picked again comes back to it, after a power off too. Zones past SETTINGS_ZONE_LAST start on their first
+	uint16_t zone_last[SETTINGS_ZONE_LAST];
+	// Each zone's priority channel for scan (JARFF v0.6), by codeplug channel number, 0 = none
+	uint16_t zone_prio[SETTINGS_ZONE_LAST];
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
@@ -273,6 +297,7 @@ typedef struct {
 #define SETTINGS_PAGE_SHIFT	12	// a record's layout field: the page in bits 12-15, the layout in bits 0-11
 // cp_flags: the owner kept another firmware's codeplug as the radio's own ("Use anyway", docs/spec/codeplug-native.md
 // 2); app.c keeps it equal to codeplug_acceptance(), which a codeplug written by a CPS or TFTP drops
+#define SETTINGS_SCAN_PLAIN		0x80u	// scan_speed: the scan screen is the word alone
 #define SETTINGS_CP_ACCEPTED		0x01u
 #define SETTINGS_CP_RX_EXT		0x02u	// receive past the band table is on (not about the codeplug: the free bit here)
 #define SETTINGS_T3_STUN		0x80u	// t3_stun: a stun is kept (bits 0-6 say on which system)
@@ -368,6 +393,32 @@ static inline void settings_set_aprs_cp_ssid(settings_t *s, uint8_t ssid_plus_1)
 // Each reader has an _of form that takes the field's value, for a caller that read just that field (SETTINGS_FIELD)
 static inline uint8_t settings_theme_of(uint8_t theme) { return theme & SETTINGS_SMALL_MASK; }
 static inline uint8_t settings_theme(const settings_t *s) { return settings_theme_of(s->theme); }
+// The full theme (UI_THEME_*): settings_t.ui_look bits 0-4 when set (a theme past the first four, + 1), else theme
+// bits 0-1. Firmware without ui_look reads a later theme as dark (theme bits 0 when ui_look holds one)
+#define SETTINGS_LOOK_THEME	0x1Fu
+#define SETTINGS_LOOK_STANDARD	0x80u	// the Standard screen style (0: Classic)
+#define SETTINGS_LOOK_BCAST_OFF	0x40u	// the broadcast FM receiver turned off (0: on); the codeplug's key overrides it
+#define SETTINGS_THEME_MAX	9u	// the last theme (UI_THEME_COUNT - 1, checked in ui_screens.c)
+static inline uint8_t settings_ui_theme_of(uint8_t theme, uint8_t ui_look)
+{
+	uint8_t t = ui_look & SETTINGS_LOOK_THEME;
+	return t != 0u ? (uint8_t)(t - 1u) : settings_theme_of(theme);
+}
+static inline uint8_t settings_ui_theme(const settings_t *s) { return settings_ui_theme_of(s->theme, s->ui_look); }
+static inline void settings_set_ui_theme(settings_t *s, uint8_t t)
+{
+	s->theme = (uint8_t)(s->theme & ~SETTINGS_SMALL_MASK);
+	s->ui_look = (uint8_t)(s->ui_look & ~SETTINGS_LOOK_THEME);
+	if (t <= SETTINGS_SMALL_MASK)
+		s->theme = (uint8_t)(s->theme | t);
+	else
+		s->ui_look = (uint8_t)(s->ui_look | ((t + 1u) & SETTINGS_LOOK_THEME));
+}
+static inline uint8_t settings_ui_style_of(uint8_t ui_look) { return (ui_look & SETTINGS_LOOK_STANDARD) ? 1u : 0u; }
+static inline void settings_set_ui_style(settings_t *s, uint8_t style)
+{
+	s->ui_look = (uint8_t)(style ? s->ui_look | SETTINGS_LOOK_STANDARD : s->ui_look & ~SETTINGS_LOOK_STANDARD);
+}
 static inline uint8_t settings_updown_home_of(uint8_t updown_home)
 {
 	return (updown_home & 3u) <= 2u ? updown_home & 3u : 0;
@@ -399,7 +450,8 @@ static inline void settings_set_crash_contact(settings_t *s, uint16_t num)
 	s->updown_home = (uint8_t)((s->updown_home & 0x83u) | (((num >> 6) & 0x1Fu) << 2));
 }
 
-// settings_t.sound_flags (bits 2..3 reserved, 0)
+// settings_t.sound_flags (bit 3 reserved, 0)
+#define SETTINGS_SOUND_VOICE	0x04u	// Settings > Sound > Voice prompts: channel numbers spoken (0 = off)
 #define SETTINGS_KNOB_LOCK		0x01u	// the volume knob does nothing while the keys are locked (Settings > Key lock > Knob when locked Off)
 #define SETTINGS_SOUND_HANDSET_SPK	0x02u	// the hand microphone's speaker plays beside the radio's own (Settings > Sound > Hand mic
 						// speaker; 0 = off, as an older record reads). radio_set_speaker_out, SPK_OUT_HANDSET

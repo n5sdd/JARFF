@@ -21,8 +21,11 @@
 #include "radio/ref_trim.h"
 #include "storage/storage.h"
 #include "crash/crash.h"
+#include "codeplug/boot_image.h"
 #include "codeplug/codeplug.h"
 #include "codeplug/codeplug_kv.h"
+#include "codeplug/codeplug_keys.h"
+#include "radio/radio_bcast.h"	// the broadcast FM receiver on or off
 #include "radio/radio_keys.h"
 #include "dmr/dmr_emergency.h"	// the emergency tone (Settings > Sound); stubs without CONFIG_DMR_EMERGENCY
 #include "hal_time.h"
@@ -327,7 +330,25 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 	case UI_SET_VIBRATE:
 		return (SETTINGS_FIELD(ui_flags) & SETTINGS_UI_NO_VIBRATE) == 0;
 	case UI_SET_THEME:
-		return settings_theme_of(SETTINGS_FIELD(theme));
+		return settings_ui_theme_of(SETTINGS_FIELD(theme), SETTINGS_FIELD(ui_look));
+	case UI_SET_STYLE:
+		return settings_ui_style_of(SETTINGS_FIELD(ui_look));
+	case UI_SET_BCAST_FM:
+		return (SETTINGS_FIELD(ui_look) & SETTINGS_LOOK_BCAST_OFF) == 0;
+	case UI_SET_SCAN_SPEED: {
+		uint8_t v = SETTINGS_FIELD(scan_speed) & (uint8_t)~SETTINGS_SCAN_PLAIN;
+		return v >= 1u && v <= 10u ? v : 3;
+	}
+	case UI_SET_SCAN_SCREEN:
+		return (SETTINGS_FIELD(scan_speed) & SETTINGS_SCAN_PLAIN) != 0 ? UI_SCAN_SCREEN_PLAIN : UI_SCAN_SCREEN_CHANNELS;
+	case UI_SET_VOICE_PROMPTS:
+		return (SETTINGS_FIELD(sound_flags) & SETTINGS_SOUND_VOICE) != 0;
+	case UI_SET_ZONE_MEMORY:
+		return SETTINGS_FIELD(zone_memory_off) == 0;
+	case UI_SET_SCAN_TRUNK:
+		return SETTINGS_FIELD(scan_trunk_off) == 0;
+	case UI_SET_P25_TG:
+		return SETTINGS_FIELD(p25_tg_number) ? UI_P25_TG_NUMBER : UI_P25_TG_NAME;
 	case UI_SET_ACCENT:
 		return SETTINGS_FIELD(accent) & SETTINGS_ACCENT_COLOR;
 	case UI_SET_STRIP:
@@ -438,7 +459,17 @@ int32_t ui_svc_setting_get(uint8_t id)
 	return val != INT32_MIN ? val : setting_get_flash(id);
 }
 
+static bool setting_set_inner(uint8_t id, int32_t value);
+
 bool ui_svc_setting_set(uint8_t id, int32_t value)
+{
+	bool ok = setting_set_inner(id, value);
+	if (ok)
+		ui_svc_menu_key_changed(id);
+	return ok;
+}
+
+static bool setting_set_inner(uint8_t id, int32_t value)
 {
 	settings_t *st;
 #if CONFIG_KEY_ASSIGN
@@ -507,6 +538,54 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		st->bt_off = value == 0;
 		settings_end(hal_millis());
 		return true;
+	case UI_SET_STYLE:
+		st = settings_begin();
+		settings_set_ui_style(st, value != 0);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_SCAN_SPEED:
+		if (value < 1 || value > 10)
+			return false;
+		st = settings_begin();
+		st->scan_speed = (uint8_t)((st->scan_speed & SETTINGS_SCAN_PLAIN) | value);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_SCAN_SCREEN:
+		st = settings_begin();
+		st->scan_speed = (uint8_t)(value == UI_SCAN_SCREEN_PLAIN ? st->scan_speed | SETTINGS_SCAN_PLAIN :
+						  st->scan_speed & ~SETTINGS_SCAN_PLAIN);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_VOICE_PROMPTS:
+		st = settings_begin();
+		st->sound_flags = (uint8_t)(value != 0 ? st->sound_flags | SETTINGS_SOUND_VOICE :
+							st->sound_flags & ~SETTINGS_SOUND_VOICE);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_ZONE_MEMORY:
+		st = settings_begin();
+		st->zone_memory_off = value == 0;
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_SCAN_TRUNK:
+		st = settings_begin();
+		st->scan_trunk_off = value == 0;
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_P25_TG:
+		st = settings_begin();
+		st->p25_tg_number = value == UI_P25_TG_NUMBER;
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_BCAST_FM:
+		st = settings_begin();
+		st->ui_look = (uint8_t)(value != 0 ? st->ui_look & ~SETTINGS_LOOK_BCAST_OFF : st->ui_look | SETTINGS_LOOK_BCAST_OFF);
+		settings_end(hal_millis());
+#if CONFIG_BCAST_FM
+		radio_bcast_set_enabled(value != 0);
+		radio_req_reload();	// a channel or the VFO in the band moves to or from the broadcast receiver
+#endif
+		return true;
 	case UI_SET_THEME:
 	case UI_SET_ACCENT:
 	case UI_SET_STRIP:
@@ -515,7 +594,7 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 	case UI_SET_AUTO_OFF_MIN:
 		st = settings_begin();
 		if (id == UI_SET_THEME) {
-			st->theme = (uint8_t)((st->theme & ~SETTINGS_SMALL_MASK) | clamp16(value, 0, 3));
+			settings_set_ui_theme(st, (uint8_t)clamp16(value, 0, SETTINGS_THEME_MAX));
 		} else if (id == UI_SET_ACCENT) {
 			st->accent = (uint8_t)((st->accent & ~SETTINGS_ACCENT_COLOR) |
 					       clamp16(value, 0, SETTINGS_ACCENT_COLOR));
@@ -788,6 +867,11 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 // --- Codeplug writes, on the housekeeping task (storage_job_post) ---
 
 // why: a key (TRN). The UI shows it in the language in use (tr), so this task needs no language
+bool ui_svc_codeplug_writable(void)
+{
+	return !codeplug_foreign();
+}
+
 static void save_failed(tr_id_t why)
 {
 	ui_event_t ev;
@@ -1582,6 +1666,32 @@ void ui_svc_boot_text(char line1[17], char line2[17])
 	codeplug_boot_text(line1, line2);
 }
 
+_Static_assert(sizeof(ui_boot_image_t) == sizeof(boot_image_t) && UI_BOOT_IMAGE_TEXT == BOOT_IMAGE_TEXT,
+	       "ui_boot_image_t is boot_image_t");
+
+bool ui_svc_boot_image(ui_boot_image_t *out)
+{
+	boot_image_t b;
+	if (!boot_image_find(&b)) {
+		return false;
+	}
+	out->w = b.w;
+	out->h = b.h;
+	out->colors = b.colors;
+	out->flags = b.flags;
+	for (unsigned i = 0; i < 16u; i++) {
+		out->palette[i] = b.palette[i];
+	}
+	out->pixels = b.pixels;
+	return true;
+}
+
+bool ui_svc_boot_image_row(const ui_boot_image_t *bi, uint16_t row, uint8_t *out)
+{
+	uint32_t stride = (bi->w + 1u) / 2u;
+	return row < bi->h && boot_image_read(bi->pixels + row * stride, out, stride);
+}
+
 void ui_svc_name_get(uint8_t which, char out[17])
 {
 	char other[CODEPLUG_NAME_LEN + 1];
@@ -1706,6 +1816,127 @@ static void key_write_job(void *ctx)
 	if (!codeplug_set_quick_keys(key_job_slots)) {
 		save_failed(TRN(STORE_ERR_KEYS_NOT_SAVED, "Couldn't save the keys: for now only"));
 	}
+}
+
+#if CONFIG_BCAST_FM
+// The broadcast FM key's table (codeplug_keys.h): one bool, applied over the radio's own copy in ui_look
+typedef struct {
+	bool on;
+} bcast_key_t;
+static const codeplug_key_row_t bcast_rows[] = {
+	CODEPLUG_KEY_ROW(CODEPLUG_KEY_BCAST_FM, CODEPLUG_T_BOOL, CONFIG_BCAST_FM, bcast_key_t, on, 0, 1),
+};
+#endif
+
+// The broadcast FM key of a codeplug a CPS wrote (codeplug_serial or codeplug_kv_serial moved on) becomes the radio's
+// own setting, which the menu changes after it: the last change wins, the codeplug's or the menu's
+void ui_svc_bcast_poll(void)
+{
+#if CONFIG_BCAST_FM
+	static bool seen_any;
+	static uint8_t seen_cp, seen_kv;
+	uint8_t cp = (uint8_t)codeplug_serial(), kv = codeplug_kv_serial();
+	if (seen_any && cp == seen_cp && kv == seen_kv)
+		return;
+	seen_any = true;
+	seen_cp = cp;
+	seen_kv = kv;
+	bool own = (SETTINGS_FIELD(ui_look) & SETTINGS_LOOK_BCAST_OFF) == 0;
+	bcast_key_t k = { own };
+	if (codeplug_keys_apply(bcast_rows, 1, &k)) {
+		bool on = k.on;
+		settings_t *st = settings_begin();
+		st->ui_look = (uint8_t)(on ? st->ui_look & ~SETTINGS_LOOK_BCAST_OFF : st->ui_look | SETTINGS_LOOK_BCAST_OFF);
+		settings_end(hal_millis());
+		own = on;
+		radio_bcast_set_enabled(own);
+		radio_req_reload();
+		return;
+	}
+	radio_bcast_set_enabled(own);
+#endif
+}
+
+// The Settings rows' keys (ui_menu_key_*): a codeplug written (codeplug_serial or codeplug_kv_serial moved on) sets
+// each row whose key it holds; a setting changed on the radio goes back over its key, if the codeplug has one, once the
+// settings have been still for MENU_KEY_QUIET_MS (a knob turned writes once)
+#define MENU_KEY_QUIET_MS	4000u
+static uint32_t menu_key_dirty[8];	// a bit per setting id
+static uint32_t menu_key_at;
+static bool menu_key_applying;
+
+// Where the Settings menu isn't linked (host tests of this file alone): no rows
+__attribute__((weak)) bool ui_menu_key_check(uint8_t id, int32_t v)
+{
+	(void)id;
+	(void)v;
+	return false;
+}
+__attribute__((weak)) bool ui_menu_key_apply(uint8_t id, int32_t v)
+{
+	(void)id;
+	(void)v;
+	return false;
+}
+
+void ui_svc_menu_key_changed(uint8_t id)
+{
+	if (menu_key_applying)
+		return;
+	menu_key_dirty[id >> 5] |= 1u << (id & 31u);
+	menu_key_at = hal_millis();
+}
+
+void ui_svc_menu_keys_poll(void)
+{
+#if CONFIG_UI_SETTINGS
+	static bool seen_any;
+	static uint8_t seen_cp, seen_kv;
+	uint8_t cp = (uint8_t)codeplug_serial(), kv = codeplug_kv_serial();
+	if (!seen_any || cp != seen_cp || kv != seen_kv) {
+		seen_any = true;
+		seen_cp = cp;
+		seen_kv = kv;
+		codeplug_kv_cursor_t c;
+		uint16_t key;
+		uint8_t v[CODEPLUG_KV_SCALAR];
+		int n;
+		menu_key_applying = true;
+		codeplug_kv_begin(&c, CODEPLUG_KEY_MENU_BASE, CODEPLUG_MENU_KEYS_LAST);
+		while ((n = codeplug_kv_next(&c, &key, v, sizeof v)) >= 0) {
+			int32_t x;
+			if (codeplug_kv_int(v, n, &x))
+				(void)ui_menu_key_apply((uint8_t)(key - CODEPLUG_KEY_MENU_BASE), x);
+		}
+		menu_key_applying = false;
+		return;
+	}
+	bool any = false;
+	for (unsigned i = 0; i < 8; i++)
+		any |= menu_key_dirty[i] != 0;
+	if (!any || hal_millis() - menu_key_at < MENU_KEY_QUIET_MS)
+		return;
+	// Only keys the codeplug holds: a setting never set from the CPS stays the radio's own
+	codeplug_kv_op_t ops[16];
+	int32_t vals[16];
+	uint8_t n = 0;
+	for (unsigned id = 0; id < 256u && n < 16u; id++) {
+		if ((menu_key_dirty[id >> 5] & (1u << (id & 31u))) == 0)
+			continue;
+		menu_key_dirty[id >> 5] &= ~(1u << (id & 31u));
+		uint8_t v[CODEPLUG_KV_SCALAR];
+		int len = codeplug_kv_get((uint16_t)(CODEPLUG_KEY_MENU_BASE + id), v, sizeof v);
+		int32_t have, now = ui_svc_setting_get((uint8_t)id);
+		if (len < 0 || !codeplug_kv_int(v, len, &have) || have == now || !ui_menu_key_check((uint8_t)id, now))
+			continue;
+		vals[n] = now;
+		ops[n] = (codeplug_kv_op_t){ (uint16_t)(CODEPLUG_KEY_MENU_BASE + id), 4, &vals[n] };
+		n++;
+	}
+	if (n > 0 && codeplug_kv_write(ops, n)) {
+		seen_kv = codeplug_kv_serial();	// our own write: nothing to apply
+	}
+#endif
 }
 
 void ui_svc_keys_poll(void)

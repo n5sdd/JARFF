@@ -17,6 +17,21 @@
 #include <stdbool.h>
 #include "hal_audio.h"
 #include "hal_traits.h"
+#include "config.h"
+
+// JARFF: spoken channel numbers. The words are IMA ADPCM at 8 kHz in the codeplug's voice pack
+// (codeplug/voice_pack.h)
+#ifndef CONFIG_VOICE_PROMPTS
+#define CONFIG_VOICE_PROMPTS CONFIG_BEEP
+#endif
+#define VOICE_WORDS	11	// 0-9, then "channel"
+#define VOICE_CHANNEL	10
+#define VOICE_MAX	6
+typedef struct {
+	uint32_t off;		// where the word is, for the reader
+	uint16_t len;		// bytes
+} beep_word_t;
+typedef bool (*beep_read_fn)(uint32_t off, void *buf, uint32_t len);
 
 typedef enum {
 	BEEP_NONE,
@@ -41,6 +56,7 @@ typedef enum {
 // A signaling tone (sigtone.h): steps handed to beep_play_custom, not a fixed pattern. Not in the enum: it has no entry
 // in the pattern table, and the beep reel and the debug link go through that
 #define BEEP_CUSTOM	((beep_t)BEEP_COUNT)
+#define BEEP_VOICE	((beep_t)(BEEP_COUNT + 1))	// words handed to beep_say
 
 typedef struct {
 	uint16_t hz;		// 0 = silence, BEEP_HZ_SWEEP = the sweep
@@ -116,6 +132,13 @@ void beep_play(beep_t b, uint8_t level, bool shared);
 // so the caller's array may go. Two copies alternate: a pattern still playing is not rewritten under the audio side.
 // Built with CONFIG_SIG_TONES only
 void beep_play_custom(const beep_seg_t *segs, uint8_t n, uint8_t level, bool shared);
+#if CONFIG_VOICE_PROMPTS
+// Speak words (copied) read with read, at level 1..100; a later beep or phrase replaces it
+void beep_say(const beep_word_t *words, uint8_t n, beep_read_fn read, uint8_t level, bool shared);
+void beep_say_stop(void);	// a signal or PTT: stop talking
+#else
+static inline void beep_say_stop(void) {}
+#endif
 // Every radio poll: stop the beep's own stream once the pattern is over (shared: the voice stream took over), and
 // let the amplifier go once its hang has run out
 void beep_service(bool shared, uint32_t now_ms);

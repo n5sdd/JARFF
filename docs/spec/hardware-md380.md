@@ -308,7 +308,7 @@ until they are checked on a radio.
 
 ### 4.8 I2S clocks and the receive interrupts
 
-Tester logs: [issue 3](https://github.com/radiofoundry/radiofoundry/issues/3).
+Tester logs: issue 3.
 
 | Fact | Basis |
 |---|---|

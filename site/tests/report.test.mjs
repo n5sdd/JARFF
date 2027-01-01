@@ -328,17 +328,10 @@ test("an error with a catalog key is grouped by the key, so a translated message
 	assert.deepEqual(plain.tags, { stage: "x", code: "5" });
 });
 
-test("the report line under a failure links the community group and the GitHub issues, when the site names them", async () => {
+test("the report line under a failure links this fork's Support page (JARFF), not RadioFoundry's group and issues", async () => {
 	const withLinks = await import("../static/js/report.js?community");
 	globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ community: "https://www.facebook.com/groups/radiofoundry/", repo: "https://github.com/radiofoundry/radiofoundry" }) });
 	await withLinks.initReporting({ tool: "flasher", context: () => ({}) });
 	const links = find(withLinks.reportLine(), (e) => e.tagName === "A");
-	assert.deepEqual(links.map((a) => [a.attrs.href, a.textContent]), [
-		["https://www.facebook.com/groups/radiofoundry/", en["report.community"]],
-		["https://github.com/radiofoundry/radiofoundry/issues/new/choose", en["report.issue"]]]);
-	// a site without them: the report button alone, no empty "Get help:"
-	const bare = await import("../static/js/report.js?bare");
-	globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({}) });
-	await bare.initReporting({ tool: "flasher", context: () => ({}) });
-	assert.ok(!bare.reportLine().textContent.includes(en["report.help_lead"]));
+	assert.deepEqual(links.map((a) => [a.attrs.href, a.textContent]), [["support/index.html", en["report.support"]]]);
 });

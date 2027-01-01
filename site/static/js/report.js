@@ -14,7 +14,9 @@ import { reportBody, sendProblemReport, contactOk, practiceFetch } from "./probl
 const SENTRY_JS = "https://browser.sentry-cdn.com/10.75.3/bundle.min.js";
 const SENTRY_SRI = "sha384-jS9CKUOSAB+VN9i8uqR3dDKFThyW/VFLVW7VU8FJIEA6hwAy3aY71i329xbTIxaN";
 
-export const REPORTING = typeof location === "undefined" || new URLSearchParams(location.search).get("reporting") !== "0";
+// JARFF: nothing is sent; a problem goes to the fork's GitHub issues, by the user
+export const REPORTING = false;
+export const ISSUES_URL = "https://github.com/n5sdd/JARFF/issues/new/choose";
 
 // Errors go out automatically (Sentry is set up): a page can say "it has been reported" only then
 export const reportingActive = () => !!sentry;
@@ -34,6 +36,7 @@ export async function initReporting({ tool, context, attachments, backend: be })
 	if (attachments) attachmentsFn = attachments;
 	if (be) backend = be;
 	diag.configure({ tool, context });
+	diag.logToLauncher();
 	addEventListener("error", (ev) => diag.error("uncaught", ev.error || new Error(ev.message || "script error")));
 	addEventListener("unhandledrejection", (ev) => diag.error("unhandled", ev.reason));
 	try {
@@ -150,13 +153,12 @@ export function reportButton({ quiet = true } = {}) {
 	return button(t("report.button"), () => reportDialog(), { quiet });
 }
 
-// Where to get help after a failure: the community group and the GitHub issues (site.json community, repo)
+// Where to get help after a failure (JARFF): this site's Support page, which says what to send
+// to the fork's maintainer, in place of RadioFoundry's community group and GitHub issues
 export function helpLinks() {
-	const link = (href, icon, text) => h("a", { href, target: "_blank", rel: "noopener", class: "help-link" },
-		h("span", { class: `icon icon-${icon}`, "aria-hidden": "true" }), text);
-	const links = [site.community && link(site.community, "facebook", t("report.community")),
-		site.repo && link(`${site.repo}/issues/new/choose`, "github", t("report.issue"))].filter(Boolean);
-	return links.length ? h("span", { class: "help-links" }, t("report.help_lead"), " ", ...links) : null;
+	const root = globalThis.document?.body.dataset.root || "";
+	return h("span", { class: "help-links" }, t("report.help_lead"), " ",
+		h("a", { href: `${root}support/index.html`, class: "help-link" }, t("report.support")));
 }
 
 // A line under a failure message: the report button with a word on what it's for, and where to ask
@@ -286,6 +288,7 @@ export function reportDialog() {
 		...boxes.map((b) => b.el),
 		boxes.length ? h("p", { class: "small muted" }, t(backend ? "report.attach_note_files" : "report.attach_note")) : null,
 		backend ? h("p", { class: "small muted" }, t("report.kept")) : null,
+		h("p", {}, h("a", { href: ISSUES_URL, target: "_blank", rel: "noopener", class: "report-issues" }, t("report.open_issue"))),
 		result,
 		h("div", { class: "confirm-actions" }, button(t("report.close"), () => d.close()), save, send),
 	].filter(Boolean));

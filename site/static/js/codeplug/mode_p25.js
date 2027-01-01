@@ -36,6 +36,13 @@ function tgRange(c, problem) {
 	if (tg && tg.type === "group" && tg.id > 0xFFFF) problem.warn("contact", "p25_tg_range");
 }
 
+// P25 transmits only inside the amateur bands (the firmware refuses it elsewhere: core/radio/radio_bands.h)
+const hamBandHz = (hz) => (hz >= 144000000 && hz <= 148000000) || (hz >= 222000000 && hz <= 225000000) || (hz >= 420000000 && hz <= 450000000);
+function hamOnly(c, problem) {
+	const tx = c.txHz || c.rxHz;
+	if (c.tagTx && tx && !hamBandHz(tx)) problem.warn("tagTx", "p25_not_ham");
+}
+
 // --- Conventional channel (2) ---
 
 export function decodeConv(b) {
@@ -85,6 +92,7 @@ export const p25Kind = {
 	],
 	validate(c, p, problem) {
 		tgRange(c, problem);
+		hamOnly(c, problem);
 		if (p.rxNac === NAC_REPEAT_ANY) problem.err("rxNac", "p25_nac_repeat");
 		if (p.txNac === NAC_ANY || p.txNac === NAC_REPEAT_ANY) problem.err("txNac", "p25_nac_any_tx");
 	},

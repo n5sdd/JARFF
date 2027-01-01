@@ -18,11 +18,15 @@ void scan_begin(scan_t *s, uint8_t kind, const scan_cfg_t *cfg, uint32_t now_ms)
 	uint16_t origin_pos = s->origin_pos;
 	uint32_t origin_hz = s->origin_hz, lo = s->lo_hz, hi = s->hi_hz;
 	bool origin_vfo = s->origin_vfo;
+	bool prio_set = s->prio_set;
+	uint16_t prio_pos = s->prio_pos;
 	memset(s, 0, sizeof(*s));
 	// The caller sets the origin and the VFO range before scan_begin
 	s->origin_pos = origin_pos;
 	s->origin_hz = origin_hz;
 	s->origin_vfo = origin_vfo;
+	s->prio_set = prio_set;
+	s->prio_pos = prio_pos;
 	s->lo_hz = lo;
 	s->hi_hz = hi;
 	s->sweep_pos = origin_pos;
@@ -37,6 +41,7 @@ void scan_end(scan_t *s)
 	s->kind = SCAN_OFF;
 	s->phase = SCAN_PH_LISTEN;
 	s->skipped = 0;
+	s->looking = false;
 	memset(s->skip, 0, sizeof(s->skip));
 	memset(s->skip_hz, 0, sizeof(s->skip_hz));
 }
@@ -60,7 +65,7 @@ void scan_tuned(scan_t *s, uint32_t now_ms)
 
 void scan_level(scan_t *s, uint32_t now_ms, int16_t dbm)
 {
-	if (now_ms - s->tuned_ms < SCAN_SETTLE_MS) {
+	if (now_ms - s->tuned_ms < scan_settle(s)) {
 		return;
 	}
 	if (!s->stop_min_ok || dbm < s->stop_min_dbm) {
@@ -118,7 +123,7 @@ scan_act_t scan_poll(scan_t *s, uint32_t now_ms, bool active, bool carrier, bool
 	}
 	uint32_t since_tune = now_ms - s->tuned_ms;
 	uint32_t in_phase = now_ms - s->phase_ms;
-	if (since_tune < SCAN_SETTLE_MS) {
+	if (since_tune < scan_settle(s)) {
 		return SCAN_ACT_NONE;
 	}
 	if (carrier || sync) {
@@ -165,12 +170,37 @@ scan_act_t scan_poll(scan_t *s, uint32_t now_ms, bool active, bool carrier, bool
 	case SCAN_PH_RESUME:
 		if (active) {
 			phase(s, SCAN_PH_HOLD, now_ms);	// the same signal again (a pause between overs)
+			if (s->resume_hold_ms != 0) {
+				s->phase_ms = s->resume_hold_ms;	// back from a look: the hold time goes on
+				s->resume_hold_ms = 0;
+			}
 			return SCAN_ACT_NONE;
 		}
 		return in_phase >= s->cfg.delay_ms ? SCAN_ACT_NEXT : SCAN_ACT_NONE;
 	default:
 		return SCAN_ACT_NONE;
 	}
+}
+
+bool scan_look_due(const scan_t *s, uint16_t pos, uint32_t now_ms)
+{
+	return s->kind == SCAN_ZONE && s->cfg.priority && !s->looking && s->phase == SCAN_PH_HOLD &&
+	       pos != scan_prio_pos(s) && now_ms - s->phase_ms >= SCAN_LOOKBACK_MS &&
+	       now_ms - s->looked_ms >= SCAN_LOOKBACK_MS;
+}
+
+void scan_look_start(scan_t *s, uint16_t pos)
+{
+	s->looking = true;
+	s->back_pos = pos;
+	s->resume_hold_ms = s->phase_ms;
+}
+
+void scan_look_end(scan_t *s, uint32_t now_ms)
+{
+	s->looking = false;
+	s->looked_ms = now_ms;
+	phase(s, SCAN_PH_RESUME, now_ms);
 }
 
 bool scan_pos_skipped(const scan_t *s, uint16_t pos)
@@ -210,17 +240,18 @@ static bool pos_ok(const scan_t *s, uint16_t pos, scan_usable_fn usable, void *c
 
 int scan_next_pos(scan_t *s, uint16_t count, scan_usable_fn usable, void *ctx)
 {
+	s->resume_hold_ms = 0;
 	if (count == 0) {
 		return -1;
 	}
-	bool origin_ok = s->origin_pos < count && pos_ok(s, s->origin_pos, usable, ctx);
+	bool origin_ok = scan_prio_pos(s) < count && pos_ok(s, scan_prio_pos(s), usable, ctx);
 	if (s->cfg.priority && origin_ok && s->since_priority >= SCAN_PRIORITY_EVERY) {
 		s->since_priority = 0;
-		return s->origin_pos;
+		return scan_prio_pos(s);
 	}
 	for (uint16_t i = 1; i <= count; i++) {
 		uint16_t p = (uint16_t)((s->sweep_pos + i) % count);
-		if (s->cfg.priority && p == s->origin_pos && count > 1) {
+		if (s->cfg.priority && p == scan_prio_pos(s) && count > 1) {
 			continue;	// visited by the priority revisits
 		}
 		if (pos_ok(s, p, usable, ctx)) {
@@ -233,7 +264,7 @@ int scan_next_pos(scan_t *s, uint16_t count, scan_usable_fn usable, void *ctx)
 	}
 	if (origin_ok) {
 		s->since_priority = 0;
-		return s->origin_pos;	// priority on and the start channel is the only one left
+		return scan_prio_pos(s);	// priority on and the start channel is the only one left
 	}
 	return -1;
 }

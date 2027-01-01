@@ -24,10 +24,12 @@ typedef enum { SCAN_ACT_NONE, SCAN_ACT_NEXT, SCAN_ACT_STOP } scan_act_t;
 #define SCAN_SETTLE_MS		50	// readings right after a retune belong to the last stop
 #endif
 #define SCAN_PRIORITY_EVERY	2	// with priority on: the start channel again after this many others
+#define SCAN_LOOKBACK_MS	2000	// holding elsewhere: a look at the priority channel this often
 #define SCAN_VFO_NUISANCE_MAX	8	// frequencies a VFO scan can skip
 #define SCAN_FLOOR_STOPS	8	// the signal strength floor: the lowest reading of the last this many stops
 
 typedef struct {
+	uint16_t settle_ms;	// after a retune (0 = SCAN_SETTLE_MS); shorter on the fastest scan speed
 	uint16_t dwell_ms;	// listen time per stop with nothing heard (from the retune)
 	uint16_t probe_ms;	// a carrier without a tone match (FM) or a call (DMR): wait this long for one
 	uint16_t sync_ms;	// ... and this long (from the probe's start) once sync was heard on this stop (0 = probe_ms)
@@ -54,7 +56,14 @@ typedef struct {
 	uint32_t origin_hz;
 	bool origin_vfo;
 	uint16_t sweep_pos;	// the zone sweep's last position (priority revisits don't move it)
-	uint8_t since_priority;	// stops since the start channel
+	uint8_t since_priority;	// stops since the priority channel
+	// The zone's chosen priority channel (without one the start channel is it), set before scan_begin
+	bool prio_set;
+	uint16_t prio_pos;
+	// A look back at it while holding another stop: where to return, and when the hold there began
+	bool looking;
+	uint16_t back_pos;
+	uint32_t looked_ms, resume_hold_ms;
 	// Nuisance delete: zone positions, or VFO frequencies, left out until the scan stops
 	uint8_t skip[(CODEPLUG_ZONE_MAX + 7) / 8];
 	uint32_t skip_hz[SCAN_VFO_NUISANCE_MAX];
@@ -72,6 +81,8 @@ typedef struct {
 	uint32_t probes;	// stops probed
 	uint32_t stats_synced;	// stops with sync heard
 } scan_t;
+
+static inline uint32_t scan_settle(const scan_t *s) { return s->cfg.settle_ms != 0 ? s->cfg.settle_ms : SCAN_SETTLE_MS; }
 
 // Whether a zone position can be scanned (readable, not scan_skip); supplied by the radio core
 typedef bool (*scan_usable_fn)(uint16_t pos, void *ctx);
@@ -100,6 +111,12 @@ void scan_talked(scan_t *s, uint32_t now_ms);
 // The next zone position of count, skipping nuisance-deleted and unusable ones, with priority revisits (SCAN_ZONE).
 // -1 when nothing can be scanned
 int scan_next_pos(scan_t *s, uint16_t count, scan_usable_fn usable, void *ctx);
+static inline uint16_t scan_prio_pos(const scan_t *s) { return s->prio_set ? s->prio_pos : s->origin_pos; }
+// Holding zone position pos: is a look at the priority channel due? Then start it, tune there and poll as on any
+// stop. A hold found there keeps it; SCAN_ACT_NEXT means nothing there: tune back and end the look
+bool scan_look_due(const scan_t *s, uint16_t pos, uint32_t now_ms);
+void scan_look_start(scan_t *s, uint16_t pos);
+void scan_look_end(scan_t *s, uint32_t now_ms);
 // The next VFO frequency after hz by step inside [lo_hz, hi_hz], wrapping, skipping nuisance frequencies. 0 if none
 uint32_t scan_next_hz(const scan_t *s, uint32_t hz, uint32_t step);
 

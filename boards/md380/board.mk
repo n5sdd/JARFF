@@ -27,3 +27,6 @@ MCU_DEFS   += -DSCAN_SETTLE_MS=30 -DRADIO_SCAN_DWELL_MS=120 -DRADIO_SCAN_DMR_PRO
 DISPLAY_INSET := 0
 DISPLAY_INSET_TOP := 1
 DISPLAY_INSET_LEFT := 2
+
+# JARFF: its startup chain is 40 bytes deeper than the default startup stack allows
+MCU_DEFS   += -DSTART_TASK_STACK=672

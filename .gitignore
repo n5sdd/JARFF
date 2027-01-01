@@ -41,3 +41,6 @@ personal_notes.md
 *.local.md
 .agents/
 .claude/
+
+# JARFF: the RadioReference application key (tools/jarff.py) stays out of the source
+radioreference.key

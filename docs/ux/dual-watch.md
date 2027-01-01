@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Dual watch
 
-Design for dual watch on Home ([#96](https://github.com/radiofoundry/radiofoundry/issues/96)). Built with
+Design for dual watch on Home (#96). Built with
 `CONFIG_DUAL_WATCH` (on with `CONFIG_SCAN`; [build-config.md](../build-config.md)). Code: `core/ui/ui_dual.c` (behavior and
 its screens), `ui_draw_home_dual` in `core/ui/ui_screens.c` (Home), `ui_svc_dual` (the radio).
 

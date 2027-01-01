@@ -15,6 +15,9 @@
 // mobile), AM everywhere in the world. hi is exclusive
 #define RADIO_AM_LO_HZ		108000000u
 #define RADIO_AM_HI_HZ		137000000u
+// CB, on a board that defines BOARD_AM_CB (JARFF): its 40 channels, received in AM, receive only
+#define RADIO_CB_LO_HZ		26960000u
+#define RADIO_CB_HI_HZ		27410000u
 
 // Air band channel steps: 25 kHz, and the 8.33 kHz spacing (25 kHz / 3) used in Europe. RADIO_AM_STEP_833 is the
 // step value that means "the 8.33 kHz grid" (radio_am_step_833 keeps the frequency on the exact grid)

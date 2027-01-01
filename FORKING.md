@@ -58,10 +58,10 @@ still keeps our notice, with yours added below it:
 It happens, most often when files are moved or a project changes its license. Put the copyright lines back in the
 files that came from RadioFoundry, and add `LICENSE`, `AUTHORS` and `CONTRIBUTORS` to your tree and your releases.
 Once they're back, we consider the matter settled. If you aren't sure what a file needs, ask in a
-[discussion](https://github.com/radiofoundry/radiofoundry/discussions) and we'll help.
+[discussion](https://github.com/n5sdd/JARFF/issues/new/choose) and we'll help.
 
 The same applies to us. If you think RadioFoundry has missed someone's credit,
-[open an issue](https://github.com/radiofoundry/radiofoundry/issues).
+open an issue.
 
 ## What the license doesn't cover
 
@@ -75,16 +75,16 @@ The same applies to us. If you think RadioFoundry has missed someone's credit,
 ## Appreciated, not required
 
 - Credit RadioFoundry in your README, for example:
-  `Based on [RadioFoundry](https://github.com/radiofoundry/radiofoundry), MIT licensed.`
+  `Based on RadioFoundry, MIT licensed.`
 - Fork on GitHub instead of copying files. The history stays, and our fixes merge into your tree more easily.
-- Tell us about your project in a [discussion](https://github.com/radiofoundry/radiofoundry/discussions). We like
+- Tell us about your project in a [discussion](https://github.com/n5sdd/JARFF/issues/new/choose). We like
   seeing what people build, and we're glad to link to it.
 
 ## Consider contributing instead
 
 If you're adding a feature (a protocol such as P25, a mode, a screen, a radio), we would be glad to have it in
 RadioFoundry, with you credited as its author. Open a
-[discussion](https://github.com/radiofoundry/radiofoundry/discussions) about what you want to build, or send a pull
+[discussion](https://github.com/n5sdd/JARFF/issues/new/choose) about what you want to build, or send a pull
 request, draft or finished ([contributing](docs/dev/contributing.md)). If you already have a fork, we'll help you
 split it into pull requests.
 
@@ -97,7 +97,7 @@ What a feature gains by living in this tree:
 | Testing | CI builds every radio with your switch on and off and runs the host tests under sanitizers. Maintainers run the HIL tests on real radios against the SDR bench ([testing](docs/dev/testing.md)). | Your own test setup |
 | Users | One install, with the web flasher, the Codeplug Editor, the manual and the translations. Users get your feature together with everyone else's. | Users choose between firmwares |
 | Review | Review by people who work on these chips every day ([gotchas](docs/spec/gotchas.md)) | Your own review |
-| Credit | Your name on your commits, in [CONTRIBUTORS](CONTRIBUTORS), in the [contributors list](https://github.com/radiofoundry/radiofoundry/graphs/contributors) and in the release notes. You keep the copyright in the code you wrote and are credited among "The RadioFoundry Authors". | Your project's own credits |
+| Credit | Your name on your commits, in [CONTRIBUTORS](CONTRIBUTORS), in the contributors list and in the release notes. You keep the copyright in the code you wrote and are credited among "The RadioFoundry Authors". | Your project's own credits |
 | Direction | Changes go through review and the project's rules | You decide everything |
 
 A feature that costs real flash goes behind a `CONFIG_` switch ([build configuration](docs/build-config.md)). Radios

@@ -1,0 +1,19 @@
+JARFF: which version should I use?
+
+Both program your radio and install the firmware. Pick ONE.
+
+1. The program: "JARFF.exe" (Windows; see INSTALL.md for Mac and Linux)
+   Choose this if you have a RadioReference premium account and want to download
+   frequencies and talkgroups, or want the FCC call sign lookup.
+   With Chrome, Edge or Brave as your default browser, it opens in its own
+   window with no address bar. With another browser, it opens in a tab at a
+   "localhost" address, which is your own computer.
+
+2. The HTML version: folder "HTML version - no RadioReference"
+   Choose this if you do not use RadioReference, or if Windows or your antivirus
+   blocks the program. Nothing to run or install: double-click
+   "JARFF.html". The address starts with "file:///".
+   It has no RadioReference download and no FCC lookup. It is in English.
+   Use Chrome or Edge, and keep the two .html files together.
+
+Back up your radio and keep your stock firmware file before installing.

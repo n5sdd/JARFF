@@ -95,8 +95,10 @@ static const hal_cps_t cps = {
 // Reassignable in Settings > Keys and the codeplug (core/input/keyassign.h): the keys with a function of their own,
 // which is all four of the mic's programmable keys. The menus need QUICK and CONTEXT, and the body's P1 and P2 keep
 // them whatever the mic's P6 and P7 are set to, and so do the holds on the mic's * and # (the keymap)
-static const uint8_t side_keys[] = { KEY_P3, KEY_TONE, KEY_MIC_P4, KEY_MIC_P5, KEY_MIC_P6, KEY_MIC_P7 };
-static const char *const side_key_names[] = { "P3", "TONE", "Mic P4", "Mic P5", "Mic P6", "Mic P7" };
+// JARFF: P1 and P2 (the Quick and context keys at Default) too, after the others so the slots set before
+// keep their keys. A P1 or P2 set to something else: the Quick and context menus are on the mic's * and #
+static const uint8_t side_keys[] = { KEY_P3, KEY_TONE, KEY_MIC_P4, KEY_MIC_P5, KEY_MIC_P6, KEY_MIC_P7, KEY_P1, KEY_P2 };
+static const char *const side_key_names[] = { "P3", "TONE", "Mic P4", "Mic P5", "Mic P6", "Mic P7", "P1", "P2" };
 
 // The support info (docs/spec/support-info.md 2): each RF chain's part and ID register as detection read them, then the
 // batch code the pair gives (hardware-db25d.md 4.8); the HR_C7000 is the MCU line

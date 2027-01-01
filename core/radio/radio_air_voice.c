@@ -73,15 +73,6 @@ bool radio_air_voice_tx(bool on)
 	return true;
 }
 
-void *radio_air_engine_get(size_t need)
-{
-	size_t len = 0;
-	void *m = radio_air_engine_mem(&len);
-
-	if (m == NULL || len < need || ((uintptr_t)m & 7u) != 0)
-		return NULL;
-	return m;
-}
 
 void radio_air_count(radio_air_counts_t *total, radio_air_counts_t *base, uint32_t rx_calls, uint32_t tx_calls,
 		     uint32_t tx_filler, const air_session_stats_t *a)

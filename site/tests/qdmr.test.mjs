@@ -224,7 +224,9 @@ test("import: every table and setting qdmr's file holds", () => {
 	assert.deepEqual(codes, { path_cut: 1, aprs_period: 1, dmr_positioning: 1, tot_off: 1, scan_lists: 1 });
 
 	// qdmr has no ARS server or IP gateway: the settings area's keys stay absent
-	assert.deepEqual(m.general, { radioName: "Q0TST", dmrId: 9990567, groupHang: 6, privateHang: 10, bootLine1: "Test Radio", bootLine2: "Q0TST",
+	// The fork's own keys (menu settings, key actions, picture, voice) stay absent too
+	assert.ok(Object.entries(m.general).every(([k, v]) => !/^(menu|key|bcastFm|bootImage|voicePack)/.test(k) || v === null || v === undefined));
+	assert.deepEqual(Object.fromEntries(Object.entries(m.general).filter(([k]) => !/^(menu|key|bcastFm|bootImage|voicePack)/.test(k))), { radioName: "Q0TST", dmrId: 9990567, groupHang: 6, privateHang: 10, bootLine1: "Test Radio", bootLine2: "Q0TST",
 		arsServer: null, ipGateway: null, callEndTone: null, totWarnTone: null, batteryTone: null, txDenyTone: null,
 		sigBegin: null, sigEnd: null, sigIdle: null });
 	assert.deepEqual(m.contacts.map((c) => [c.number, c.name, c.id, c.type, c.timeslot]),

@@ -35,3 +35,8 @@ BOARD_INC  := boards/gd88/common
 # The bezel hides the 320x240 panel's right edge (not the small glass's: display_gd88.c). 5 px still cut the status
 # bar's % sign in half on the radio
 DISPLAY_INSET_RIGHT := 10
+
+# JARFF: short of RAM, so zone memory (last and priority channel) covers the first 8 zones, Last
+# heard keeps 8 calls, and the voice prompts stream through a smaller buffer
+MCU_DEFS   += -DSETTINGS_ZONE_LAST=8 -DHEARD_N=8 -DSAY_RING=512u
+MCU_DEFS   += -DDLOG_RING_BYTES=768

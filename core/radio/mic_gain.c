@@ -9,6 +9,9 @@
 #if CONFIG_IMBE
 #include "imbe/imbeVoice.h"
 #endif
+#if CONFIG_DSTAR
+#include "mbe/dstarVoice.h"
+#endif
 
 static volatile uint8_t mic_step = MIC_GAIN_UNITY;
 
@@ -27,6 +30,9 @@ void radio_set_mic_gain(uint8_t step)
 #endif
 #if CONFIG_IMBE
 	imbeVoiceSetMicGainQ8(radio_mic_pcm_q8());
+#endif
+#if CONFIG_DSTAR
+	dstarVoiceSetMicGainQ8(radio_mic_pcm_q8());
 #endif
 }
 

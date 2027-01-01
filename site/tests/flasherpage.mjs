@@ -100,7 +100,7 @@ function grantedPort(radio, count) {
 // (the APIs stand for a browser where a RadioFoundry radio's port was granted to the site before: radio answers on it,
 // as fake.js FakeVersionRadio does). service(url, init): the build service's answer (JSON) to a request, or undefined to
 // refuse it; search: the page address's query (a version link)
-export async function openPage(hash, { radio = null, service = null, search = "" } = {}) {
+export async function openPage(hash, { radio = null, service = null, search = "", releases = [] } = {}) {
 	const calls = [];
 	const count = (name, ret) => (...args) => { calls.push(name); return ret(...args); };
 	const port = grantedPort(radio, count);
@@ -125,6 +125,7 @@ export async function openPage(hash, { radio = null, service = null, search = ""
 		// the site's data; anything else (the build service) is only counted, with what was sent, and refused
 		fetch: async (url, init = {}) => {
 			const name = String(url).replace(/^.*data\//, "");
+			if (name === "releases.json") return { ok: true, json: async () => ({ releases }) };
 			if (DATA[name]) return { ok: true, json: async () => JSON.parse(DATA[name]()) };
 			calls.push(`fetch ${init.method || "GET"} ${url}${init.body ? ` ${init.body}` : ""}`);
 			const answer = service?.(String(url), init);

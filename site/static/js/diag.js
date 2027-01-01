@@ -31,7 +31,15 @@ export function setSink(fn) {
 
 const since = () => Date.now() - started;
 
+// A copy of every event for the launcher's log file (logToLauncher): batched, a second apart (v0.4.6)
+let outbox = null;
+function mirror(e) {
+	if (!outbox) return;
+	outbox.push(e);
+}
+
 function push(e) {
+	mirror(e);
 	events.push(e);
 	if (events.length > EVENTS_MAX) events.splice(0, events.length - EVENTS_MAX);
 }
@@ -183,4 +191,27 @@ export function scrub(text) {
 		.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]")
 		.replace(/\b(?:[A-Z]{1,2}|\d[A-Z]|[A-Z]\d)\d[A-Z]{1,4}\b/g, "[call]")
 		.replace(/(?<![\w.x])\d{6,8}(?![\w.])/g, (id, at, all) => (SIZE_FIELD.test(all.slice(Math.max(0, at - 12), at)) ? id : "[id]"));
+}
+
+// Served by the N5SDD launcher (localhost): the steps, wire summaries and errors also go to ~/.rfclassic/tools.log, so a
+// failure that leaves nothing on screen can still be read afterwards. Never codeplug data: the same events a report
+// holds (v0.4.6)
+export function logToLauncher() {
+	if (outbox || typeof location === "undefined" || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+	outbox = [];
+	const stamp = new Date().toISOString();
+	const send = (beacon = false) => {
+		if (!outbox.length) return;
+		const lines = outbox.splice(0, outbox.length).map((e) => JSON.stringify({ at: new Date(started + e.t).toISOString().slice(11, 23), ...e }));
+		const body = lines.join("\n") + "\n";
+		try {
+			if (beacon && navigator.sendBeacon) navigator.sendBeacon("/__rfc/log", body);
+			else fetch("/__rfc/log", { method: "POST", body, keepalive: body.length < 60000 }).catch(() => {});
+		} catch {
+			// the log is a help, never a failure
+		}
+	};
+	outbox.push({ t: 0, kind: "page", text: `${info.tool || location.pathname} ${info.version} opened ${stamp}`, data: environment() });
+	setInterval(send, 1000);
+	addEventListener("pagehide", () => send(true));
 }

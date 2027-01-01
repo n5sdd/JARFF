@@ -7,6 +7,7 @@
 // saved indexes always match the zone list.
 #include "codeplug/zone_edit.h"
 #include "settings/settings.h"
+#include <string.h>
 
 // The zone list's state the note compares: the stored zone count, 0 with only the built-in zone. An add makes it one
 // more, a delete one less (the last stored zone deleted: 1 to 0)
@@ -70,6 +71,21 @@ static bool settle(settings_t *s)
 	for (uint16_t i = 0; i < SETTINGS_ROAM_ZONE_BYTES; i++) {
 		s->roam_zones[i] = bits[i];
 	}
+	// Each zone's last channel moves with its zone; a deleted zone's is dropped (JARFF)
+	uint16_t last[SETTINGS_ZONE_LAST] = { 0 };
+	for (uint16_t z = 0; z < SETTINGS_ZONE_LAST; z++) {
+		if (s->zone_last[z] != 0 && map_one(deleted, at, z, &out) == ZONE_MAP_KEPT && out < SETTINGS_ZONE_LAST) {
+			last[out] = s->zone_last[z];
+		}
+	}
+	memcpy(s->zone_last, last, sizeof last);
+	memset(last, 0, sizeof last);	// the same buffer: the stack is tight here
+	for (uint16_t z = 0; z < SETTINGS_ZONE_LAST; z++) {
+		if (s->zone_prio[z] != 0 && map_one(deleted, at, z, &out) == ZONE_MAP_KEPT && out < SETTINGS_ZONE_LAST) {
+			last[out] = s->zone_prio[z];
+		}
+	}
+	memcpy(s->zone_prio, last, sizeof last);
 	return true;
 }
 

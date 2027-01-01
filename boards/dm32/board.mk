@@ -13,6 +13,7 @@ BOARD_DIRS := boards/dm32 drivers/rf/rfbus drivers/rf/fd6818 drivers/rf/subaudio
 # The 240x320 panel at full resolution in 16 colors (display_dm32.c). The frame buffer holds only the safe area inside
 # the bezel's insets, so config.mk sizes it (GFX_FB_BYTES) once the insets are known. 320 panel rows
 MCU_DEFS   += -DBOARD_BANDS_ALT	# bands.h: one table per RF section
+MCU_DEFS   += -DBOARD_AM_CB=1	# CB (26.965-27.405 MHz) received in AM, as the air band (JARFF)
 MCU_DEFS   += -DGFX_INDEXED=1 -DGFX_FB_SAFE_AREA=1 -DGFX_MAX_ROWS=320u
 # Scan timing measured on the SDR bench (ER #356): FM speech, DMR, P25 and NXDN calls at
 # squelch 5, the least value catching every call plus a margin. The dwell is set by CTCSS (70 ms; the scan's 25 ms

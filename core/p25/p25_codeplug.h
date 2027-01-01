@@ -126,6 +126,10 @@ typedef struct {
 	uint16_t talk_group;
 	bool follow_all;
 	uint16_t fallback;		// channel number, 0 = none
+	// The channel's RX group list's talk groups, followed beside its own (JARFF): one trunked
+	// channel listens to every talk group picked for it, as a scan of them, instead of one channel each
+	uint8_t ngroups;
+	uint16_t groups[CODEPLUG_LIST_LEN];
 } p25_trunk_cfg_t;
 // Channel number's set-up from its tag, its system and its record ch; false when it isn't a live P25 trunked channel
 // or its system is missing

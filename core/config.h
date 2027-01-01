@@ -307,7 +307,7 @@
 #define CONFIG_CRASH_SCREEN		CONFIG_CRASH_LOG
 #endif
 #ifndef CONFIG_CRASH_REPORT
-#define CONFIG_CRASH_REPORT		(CONFIG_CRASH_SCREEN && CONFIG_DMR)
+#define CONFIG_CRASH_REPORT		0	// JARFF: nothing is sent from the radio
 #endif
 #ifndef CONFIG_SUPPORT_INFO
 #define CONFIG_SUPPORT_INFO		1
@@ -370,8 +370,12 @@
 #ifndef CONFIG_YSF
 #define CONFIG_YSF			0
 #endif
+// D-STAR voice (JARFF; core/dstar, docs/spec/dstar.md)
+#ifndef CONFIG_DSTAR
+#define CONFIG_DSTAR			0
+#endif
 #ifndef CONFIG_AIR
-#define CONFIG_AIR			(CONFIG_P25 || CONFIG_NXDN || CONFIG_YSF)
+#define CONFIG_AIR			(CONFIG_P25 || CONFIG_NXDN || CONFIG_YSF || CONFIG_DSTAR)
 #endif
 // P25 trunked: the codec of its systems and channels (docs/spec/p25-codeplug.md 3), the control channel decoded, voice
 // channel grants followed and, where the system allows it, registration and transmit on a grant (core/p25/p25_follow.c)
@@ -394,7 +398,7 @@
 #endif
 // The 2400 bit/s MBE voice codec (core/mbe/mbe2400.h), compatible with D-STAR's voice frames; MBE is on with it too
 #ifndef CONFIG_MBE2400
-#define CONFIG_MBE2400			0
+#define CONFIG_MBE2400			CONFIG_DSTAR
 #endif
 #ifndef CONFIG_MBE
 #define CONFIG_MBE			(CONFIG_IMBE || CONFIG_MBE2400)

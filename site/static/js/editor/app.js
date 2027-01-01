@@ -8,10 +8,18 @@ import { h, t, ROOT, HOME, button, notice, download, progressBar, num as fmtNum,
 import { equal } from "../flasher/bytes.js";
 import { SerialStream, serialSupported, serialApi, RFOUNDRY_USB, CABLES, browserErrorKey, noDeviceChosen, knownRadioPort } from "../flasher/link.js";
 import { CodeplugImage, IDDB_HEADER, EDITOR_REGIONS } from "../codeplug/image.js";
-import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen } from "../codeplug/model.js";
+import { decode, encode, empty, remove, validate, newChannel, newContact, numberAll, assignNumbers, followListen, uniqueChannelNames } from "../codeplug/model.js";
 import { LIMITS, decodeGeneral } from "../codeplug/records.js";
 import { CpsSerial, TransportError, estimate, keepIdentity, IDENTITY, iddbRanges, idDbEnd } from "../codeplug/transport.js";
 import { FastError } from "../codeplug/fastlink.js";
+import { MENU_CATALOG } from "../codeplug/menu_catalog.js";
+import { hamPart, gmrsPart } from "./hamtx.js";
+import { bootImagePart, fitBootImage } from "./bootpart.js";
+import { voicePart } from "./voicepart.js";
+import { setAdminPrompt, tryAdminCode, tryMasterCode, adminStatus } from "./guard.js";
+import { setCurrentRadio } from "./radiosel.js";
+import { loadPrefs, getPref, setPref } from "./prefs.js";
+import { LANG } from "../i18n.js";
 import { areaForWrite, KEYS, RECORD_KEYS, SIG_HZ_MAX, SIG_HZ_UNIT, SIG_MS_MAX, SIG_STEPS } from "../codeplug/kv.js";
 import { toSerial, CLICK_WAIT_MS } from "../flasher/netmode.js";
 import { convert as convertDb, readHeader as dbHeader } from "../codeplug/iddb.js";
@@ -29,7 +37,7 @@ import * as diag from "../diag.js";
 import { initReporting, reportedLine } from "../report.js";
 import { updateFor } from "../flasher/version.js";
 
-const TABS = ["radio", "channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems", "iddb", "problems"];
+const TABS = ["radio", "menu", "keys", "channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems", "iddb", "problems"];
 const TABLE_MAX = { channels: LIMITS.channels, zones: LIMITS.zones, contacts: LIMITS.contacts, rxLists: LIMITS.rxLists, dtmfContacts: LIMITS.dtmfContacts, aprs: LIMITS.aprs };
 
 const S = {
@@ -74,10 +82,17 @@ function load(model, name, { fromRadio = false } = {}) {
 // step, as decode gives a loaded one
 function change(label, fn) {
 	S.history.record(S.model, label);
+	const before = new Set(S.model.channels);
 	const r = fn();
 	if (r === false) {
 		S.history.cancel();
 		return false;
+	}
+	// Channels this change added get names no other channel has (Name(2)...), still editable on the Channels tab
+	const added = new Set(S.model.channels.filter((c) => !before.has(c)));
+	if (added.size) {
+		const n = uniqueChannelNames(S.model, added);
+		if (n) setTimeout(() => say(t("editor.names.renamed", { n }), "warn"), 0);
 	}
 	for (const c of S.model.channels) followListen(c);
 	S.dirty = true;
@@ -87,7 +102,9 @@ function change(label, fn) {
 }
 
 let draftTimer = null;
+let draftHeld = false;	// a codeplug that stopped the page waits for the user's choice: not written over (v0.4.1)
 function draftSoon() {
+	if (draftHeld) return;
 	clearTimeout(draftTimer);
 	draftTimer = setTimeout(() => {
 		try {
@@ -180,10 +197,12 @@ function renderToolbar(errors) {
 
 function renderView(p) {
 	const tab = S.tab;
-	if (tab === "radio") return view.replaceChildren(radioTab());
-	if (tab === "iddb") return view.replaceChildren(extensions.iddbTab(api()));
-	if (tab === "systems") return view.replaceChildren(systemsTab(api(), features()));
-	if (tab === "problems") return view.replaceChildren(problemsTab(p));
+	if (tab === "radio") return view.replaceChildren(...withUndo(radioTab()));
+	if (tab === "menu") return view.replaceChildren(...withUndo([h("div", {}, ...menuSettingsPart())]));
+	if (tab === "keys") return view.replaceChildren(...withUndo(keysTab()));
+	if (tab === "iddb") return view.replaceChildren(...withUndo(extensions.iddbTab(api())));
+	if (tab === "systems") return view.replaceChildren(...withUndo(systemsTab(api(), features())));
+	if (tab === "problems") return view.replaceChildren(...withUndo(problemsTab(p)));
 	// a table: keep the grid (focus, sort, selection) when only its rows changed
 	if (S.grid && S.grid.table === tab) {
 		S.grid.g.setRows(S.model[tab]);
@@ -194,14 +213,18 @@ function renderView(p) {
 		columns: columns(tab, S.model, t, { features: features() }), rows: S.model[tab], t, empty: t(`editor.empty.${tab}`),
 		onChange: (row, col, value) => {
 			let err = null;
-			change(t("editor.undo.edit"), () => {
+			change(col.key === "number" ? t("editor.undo.move") : t("editor.undo.edit"), () => {
 				err = col.set(row, value);
 				return err ? false : undefined;
 			});
+			// a channel given a new number moved there: the list shows it
+			if (!err && col.key === "number") setTimeout(() => S.grid?.g.focusRow(row), 0);
 			return err;
 		},
 		onSelect: () => S.grid?.update(),
 		onOpen: tab === "channels" || tab === "zones" || tab === "rxLists" ? (r) => openRecord(tab, r) : null,
+		// the Channels tab in pages, 15 channels by default, 15 the fewest (the size is kept in this browser)
+		...(tab === "channels" ? { pageSize: 15, pageKey: "rfc.channels_per_page" } : {}),
 	});
 	g.filter = S.filter[tab] || "";
 	g.render();
@@ -231,8 +254,30 @@ function tableActions(tab, g) {
 		button(t("editor.move_down"), () => move(tab, g, 1), { disabled: !g.targets().length, quiet: true }),
 	].filter(Boolean);
 	if (numbered) out.push(button(t("editor.renumber"), () => renumber(tab), { quiet: true }));
+	// Undo here too, and back to the start of the session (an accidental delete or move, however long ago): on every tab
+	out.push(...undoButtons());
 	out.push(...extensions.tableActions(tab, api()));
 	return out;
+}
+
+// Undo (naming what it takes back) and Revert All, on every tab of the editor (JARFF v0.2.9)
+function undoButtons() {
+	const ub = button(S.history.undoLabel ? t("editor.undo_what", { what: S.history.undoLabel }) : t("editor.undo"), undo,
+		{ disabled: !S.history.canUndo, quiet: true });
+	const rb = button(t("editor.revert_all"), () => confirmDialog(t("editor.revert_all_text", { n: S.history.depth }), t("editor.revert_all"), () => {
+		if (S.history.undoAll(S.model)) {
+			S.dirty = true;
+			refresh();
+			draftSoon();
+			say(t("editor.revert_all_done"), "ok");
+		}
+	}), { disabled: !S.history.canUndo, quiet: true });
+	return [ub, rb];
+}
+
+// A tab that isn't a table: the undo bar above it
+function withUndo(content) {
+	return [h("div", { class: "ed-bar" }, h("div", { class: "ed-actions" }, ...undoButtons())), ...[].concat(content)];
 }
 
 // --- Table actions ---
@@ -369,8 +414,10 @@ function openRecord(tab, r) {
 			syncModes(S.model);
 		}));
 	} else if (tab === "zones") {
+		// A zone's channels by name and frequency, numbered by their place in the zone (as the radio shows them), not by
+		// the channel list's numbers
 		membersDialog(t("editor.zone_title", { name: r.name }), r.channels, [...S.model.channels].sort((a, b) => a.number - b.number), LIMITS.zoneChannels, t,
-			(c) => `${c.number} · ${c.name}`, (list) => change(t("editor.undo.edit"), () => (r.channels = list)));
+			(c) => `${c.name} (${(c.rxHz / 1e6).toFixed(4)})`, (list) => change(t("editor.undo.edit"), () => (r.channels = list)), { numbered: true });
 	} else if (tab === "rxLists") {
 		membersDialog(t("editor.rx_list_title", { name: r.name }), r.contacts, S.model.contacts.filter((c) => c.type === "group"), LIMITS.rxListContacts, t,
 			(c) => `${c.name} (${c.id})`, (list) => change(t("editor.undo.edit"), () => (r.contacts = list)));
@@ -486,10 +533,14 @@ function radioTab() {
 			onOff("totWarnTone", t("editor.general.tot_warn_tone")),
 			onOff("batteryTone", t("editor.general.battery_tone")),
 			onOff("txDenyTone", t("editor.general.tx_deny_tone")),
+			onOff("bcastFm", t("editor.general.bcast_fm")),
 			...modeSettingsPart(api(), features())),
 		h("h3", {}, t("editor.sig.title")),
 		h("p", { class: "small muted" }, t("editor.sig.help")),
 		h("div", { class: "sig-grid" }, ...RECORD_KEYS.map(sigBlock)),
+		...hamPart({ h, t }),
+		...gmrsPart({ h, t }),
+		...bootImagePart(api()),
 	];
 	if (S.conn) {
 		const p = S.conn.probe;
@@ -498,6 +549,252 @@ function radioTab() {
 			h("dt", {}, t("editor.firmware")), h("dd", {}, p?.git || "?")));
 	}
 	return h("div", {}, ...parts);
+}
+
+// --- The radio's own Settings menu (its own tab) and programmable keys (JARFF) ---
+
+// The radios this fork is for: their programmable keys (board.side_key_names, in Settings > Keys order) and power
+// levels (Settings > Talk & listen > Default power). Rows a radio doesn't have are left out for it
+// keys: [name as printed, its slot in Settings > Keys (board.side_keys, then board.home_keys)], in the order shown;
+// note: what its press does at Default, where that matters
+const plain = (keys) => keys.map(([name, job], i) => [name, i, [0, 0], job]);
+const MENU_RADIOS = {
+	// keys: [name as printed, its Settings > Keys slot, [press, hold] preset (menu_catalog values: 0 Default, 2 Monitor,
+	// 4 Power level, 5 Next zone, 6 Prev zone, 7 Scan, 8 Emergency, 15 Dual watch, 16 A/B, 24 FM radio), its Default
+	// job]. Emergency only on a side key's hold (a home key's hold can't take it); FM radio on the DM-32UV only
+	dm32: { name: "Baofeng DM-32UV", keys: [["SK1", 0, [2, 7], "monitor"], ["SK2", 1, [16, 15], "ab"], ["P1", 2, [6, 4], "prev_zone"],
+		["P2", 3, [5, 24], "next_zone"], ["Up", 4, [0, 0], "chan_up"], ["Down", 5, [0, 0], "chan_down"]],
+		power: ["500 mW", "1 W", "2.5 W", "5 W", "8 W (9 W VHF)"], hide: [60, 65, 163], note: "editor.menu.keys_note_dm32" },
+	dm1701: { name: "Baofeng DM-1701", keys: [["SK1", 0, [2, 7], "monitor"], ["SK2", 1, [16, 15], "ab_dual"], ["SK3", 2, [4, 8], "power_emerg"],
+		["P1", 3, [6, 0], "prev_zone"], ["P2", 4, [5, 0], "next_zone"]],
+		power: ["250 mW", "500 mW", "1 W", "2.5 W", "5 W"], hide: [60, 65, 74, 75, 163] },
+	db25d: { name: "Radioddity DB25-D Pro", keys: [["P1", 6, [0, 0], "quick"], ["P2", 7, [0, 0], "context"], ["P3", 0, [2, 7], "monitor"],
+		["TONE", 1, [16, 15], "ab"], ["Mic P4", 2, [0, 0], "ok"], ["Mic P5", 3, [0, 0], "back"], ["Mic P6", 4, [0, 0], "quick"],
+		["Mic P7", 5, [0, 0], "context"]],
+		power: ["L--", "L-", "L", "M", "H"], hide: [60, 65, 74], note: "editor.menu.keys_note_db25d" },
+	// The simulation-tested radios. Presets are all Default, so a key keeps the radio's own job until another is picked
+	d578uv: { name: "AnyTone AT-D578UV / UVA", keys: plain([["P3", "monitor"], ["P4", "ab_dual"], ["P5", "own"], ["P6", "own"], ["PUSH", "own"]]),
+		power: ["1 W", "10 W", "25 W", "45 W (50 W VHF)"], hide: [60, 65, 163] },
+	dm1801pro: { name: "Baofeng DM-1801 Pro", keys: plain([["SK1", "monitor"], ["SK2", "ab"], ["SOS", "own"], ["A/B", "ab_dual"], ["VFO/MR", "own"]]),
+		power: ["250 mW", "1 W", "2.5 W", "4 W", "7 W"], hide: [60, 65, 163] },
+	dm36: { name: "Baofeng DM-36", keys: [["SK1", 0, [0, 0], "monitor"], ["SK2", 1, [0, 0], "ab"], ["P1", 2, [0, 0], "prev_zone"],
+		["P2", 3, [0, 0], "next_zone"], ["Up", 4, [0, 0], "chan_up"], ["Down", 5, [0, 0], "chan_down"]],
+		power: ["L-", "L", "M", "M+", "H"], hide: [60, 65, 163] },
+	gd88: { name: "Radioddity GD-88", keys: plain([["SK1", "ab_dual"], ["SK2", "monitor"], ["SOS", "own"]]),
+		power: ["100 mW", "500 mW", "1 W", "2.5 W", "5 W"], hide: [60, 65, 163] },
+	md380: { name: "TYT MD-380", keys: plain([["SK1", "monitor"], ["SK2", "ab"]]),
+		power: ["100 mW", "500 mW", "1 W", "2.5 W", "5 W"], hide: [60, 65, 163] },
+	md9600: { name: "TYT MD-9600", keys: plain([["P3", "monitor"], ["P4", "own"], ["Orange", "own"]]),
+		power: ["1 W", "2.5 W", "5 W", "10 W", "15 W (20 W VHF)", "25 W", "35 W (40 W VHF)"], hide: [60, 65, 163] },
+	mduv380: { name: "TYT MD-UV380", keys: plain([["SK1", "monitor"], ["SK2", "ab"]]),
+		power: ["250 mW", "500 mW", "750 mW", "1 W", "2 W", "3 W", "5 W (4 W)", "10 W (5 W)"], hide: [60, 65, 163] },
+	rt10: { name: "Radtel RT-10", keys: plain([["SK1", "monitor"], ["SK2", "own"]]), power: ["Low", "High"], hide: [60, 65, 163] },
+};
+// The connected radio's entry, if it has one (the D578UVA shares the D578UV's)
+const menuRadioOf = (id) => { const k = id === "d578uva" ? "d578uv" : id; return k && Object.hasOwn(MENU_RADIOS, k) ? k : null; };
+const MENU_KEY_FIRST = 42, MENU_POWER = 85;	// UI_SET_KEY_FIRST, UI_SET_MASTER_POWER (core/ui/ui_svc.h)
+let menuRadio = "dm32";
+let menuOpen = "";	// the settings group shown open: one at a time, kept across redraws
+
+// The programmable keys left unset get the radio's own defaults written, so the radio always receives every key
+// (0 is Default: the job the radio gives the key; the others are the same job named)
+function fillKeyDefaults(radio) {
+	const R = MENU_RADIOS[radio];
+	if (!R) return false;
+	let changed = false;
+	const g = { ...S.model.general };
+	for (const [, k, def] of R.keys) {
+		for (const [i, id] of [MENU_KEY_FIRST + 2 * k, MENU_KEY_FIRST + 2 * k + 1].entries()) {
+			if (g[`menu${id}`] == null && MENU_CATALOG.some((r) => r.id === id)) {
+				g[`menu${id}`] = def[i];
+				changed = true;
+			}
+		}
+	}
+	if (changed) S.model.general = g;
+	return changed;
+}
+const tl = (x) => (x ? x[LANG] || x.en : "");
+
+// The radio the menu settings and keys are for: the connected radio, else the one picked (shared by both tabs)
+function radioPicker() {
+	const radio = menuRadioOf(S.conn?.radio?.id) || menuRadio;
+	const pick = h("select", { id: "m-radio" }, ...Object.entries(MENU_RADIOS).map(([k, x]) => h("option", { value: k }, x.name)));
+	pick.value = radio;
+	pick.disabled = !!menuRadioOf(S.conn?.radio?.id);
+	pick.addEventListener("change", () => {
+		menuRadio = pick.value;
+		// Another radio's keys sit in other slots: start its keys from its own defaults
+		const g = { ...S.model.general };
+		for (const r of MENU_CATALOG) if (!r.label) g[`menu${r.id}`] = null;
+		S.model.general = g;
+		fillKeyDefaults(menuRadio);
+		refresh();
+	});
+	return pick;
+}
+
+// --- Programmable Keys tab: every key as a card, its press and long press jobs as tiles grouped by kind (v0.4) ---
+
+const KEY_KINDS = [
+	["basic", [0, 1]],
+	["listen", [2, 21, 15, 16, 24]],
+	["zones", [25, 26, 5, 6, 13, 17, 14]],
+	["volume", [27, 28]],
+	["scan", [7, 20]],
+	["talk", [3, 4, 22, 18, 12, 19, 23, 8]],
+];
+
+function keysTab() {
+	const radio = menuRadioOf(S.conn?.radio?.id) || menuRadio;
+	setCurrentRadio(radio);
+	const R = MENU_RADIOS[radio];
+	fillKeyDefaults(radio);
+	const set = (name, v) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, [name]: v }));
+	const row = (id) => MENU_CATALOG.find((r) => r.id === id && !r.label && !R.hide.includes(r.id));
+	const nameOf = (r, v, job) => {
+		const o = r.options.find(([x]) => x === v);
+		const n = o ? tl(o[1]) : String(v);
+		return v === 0 && job ? `${n} (${job})` : n;
+	};
+	// One action (press or long press) of one key: its choices as tiles, by kind
+	const tiles = (r, job, label) => {
+		const name = `menu${r.id}`, cur = S.model.general[name] ?? 0;
+		const opts = r.options.filter(([v]) => !(v === 24 && radio !== "dm32" && radio !== "dm36"));
+		const used = new Set();
+		const groups = [];
+		for (const [kind, ids] of KEY_KINDS) {
+			const mine = ids.filter((v) => opts.some(([x]) => x === v));
+			mine.forEach((v) => used.add(v));
+			if (mine.length) groups.push([kind, mine]);
+		}
+		const rest = opts.map(([v]) => v).filter((v) => !used.has(v));
+		if (rest.length) groups.push(["other", rest]);
+		return h("div", { class: "key-action" },
+			h("div", { class: "key-action-head" }, h("b", {}, label), h("span", { class: "key-current" }, nameOf(r, cur, job))),
+			...groups.map(([kind, ids]) => h("div", { class: "key-kind" },
+				h("span", { class: "key-kind-name small muted" }, t("editor.keys.kind." + kind)),
+				h("div", { class: "key-tiles", role: "radiogroup", "aria-label": `${label}: ${t("editor.keys.kind." + kind)}` },
+					...ids.map((v) => {
+						const on = v === cur;
+						return h("button", { type: "button", class: "key-tile" + (on ? " on" : ""), role: "radio", "aria-checked": String(on),
+							title: nameOf(r, v, job), onclick: () => !on && set(name, v) }, nameOf(r, v, v === 0 ? job : ""));
+					})))));
+	};
+	const cards = R.keys.map(([kname, k, def, job]) => {
+		const press = row(MENU_KEY_FIRST + 2 * k), hold = row(MENU_KEY_FIRST + 2 * k + 1);
+		const jobName = t("editor.menu.job." + job);
+		const reset = button(t("editor.keys.reset_key"), () => change(t("editor.undo.edit"), () => {
+			const g = { ...S.model.general };
+			if (press) g[`menu${press.id}`] = def[0];
+			if (hold) g[`menu${hold.id}`] = def[1];
+			S.model.general = g;
+		}), { quiet: true });
+		return h("section", { class: "key-card" },
+			h("header", { class: "key-card-head" },
+				h("span", { class: "key-cap" }, kname),
+				h("span", { class: "small muted" }, t("editor.menu.default_job", { job: jobName })), reset),
+			press ? tiles(press, jobName, t("editor.menu.press")) : "",
+			hold ? tiles(hold, t("editor.menu.job.own"), t("editor.menu.hold")) : "");
+	});
+	const resetAll = button(t("editor.keys.reset_all"), () => change(t("editor.undo.edit"), () => {
+		const g = { ...S.model.general };
+		for (const r of MENU_CATALOG) if (!r.label) g[`menu${r.id}`] = null;
+		S.model.general = g;
+		fillKeyDefaults(radio);
+	}), { quiet: true });
+	return [
+		h("h3", {}, t("editor.menu.keys")),
+		h("p", { class: "small muted" }, t("editor.menu.keys_help")),
+		h("div", { class: "key-toolbar" }, h("label", { for: "m-radio" }, t("editor.lib.radio")), radioPicker(), resetAll),
+		R.note ? h("p", { class: "small muted" }, t(R.note)) : "",
+		h("div", { class: "key-cards" }, ...cards),
+	];
+}
+
+function menuSettingsPart() {
+	const g = S.model.general;
+	const radio = menuRadioOf(S.conn?.radio?.id) || menuRadio;
+	setCurrentRadio(radio);
+	const R = MENU_RADIOS[radio];
+	const set = (name, v) => change(t("editor.undo.edit"), () => (S.model.general = { ...S.model.general, [name]: v }));
+	fillKeyDefaults(radio);
+	// What Default does on each key slot here, shown in its Default option
+	const keyJob = {};
+	for (const [, k, , job] of R.keys) {
+		keyJob[MENU_KEY_FIRST + 2 * k] = t("editor.menu.job." + job);
+		keyJob[MENU_KEY_FIRST + 2 * k + 1] = t("editor.menu.job.own");
+	}
+	// One control a row: Not set (the radio keeps its own), or a value
+	const control = (r) => {
+		const name = `menu${r.id}`, id = "m-" + r.id, cur = S.model.general[name];
+		const isKey = !r.label;
+		const sel = (opts) => {
+			const el = h("select", { id }, ...(isKey ? [] : [h("option", { value: "" }, t("editor.general.not_set"))]),
+				...opts.map(([v, label]) => h("option", { value: String(v) }, label)));
+			el.value = cur == null ? "" : String(typeof cur === "boolean" ? Number(cur) : cur);
+			el.addEventListener("change", () => set(name, el.value === "" ? null : r.type === "toggle" ? el.value === "1" : Number(el.value)));
+			return el;
+		};
+		if (r.type === "toggle") return sel([[1, t("editor.general.on")], [0, t("editor.general.off")]]);
+		if (r.type === "list") return sel(r.options.filter(([v]) => !(isKey && v === 24 && radio !== "dm32" && radio !== "dm36"))	// FM radio: the DM-32UV's broadcast receiver
+			.map(([v, n]) => [v, v === 0 && isKey && keyJob[r.id] ? `${tl(n)} (${keyJob[r.id]})` : tl(n)]));
+		if (r.id === MENU_POWER) return sel(R.power.map((p, i) => [i, p]));
+		const input = h("input", { type: "number", id, min: r.min, max: r.max, step: r.step || 1, value: cur ?? "", placeholder: t("editor.general.not_set"), style: "width: 8em" });
+		const err = h("span", { class: "small ed-err" });
+		input.addEventListener("change", () => {
+			const v = input.value.trim();
+			if (v === "") return set(name, null);
+			const n = Number(v);
+			if (!Number.isInteger(n) || n < r.min || n > r.max) {
+				err.textContent = t("editor.err.range", { min: r.min, max: r.max });
+				return;
+			}
+			err.textContent = "";
+			set(name, n);
+		});
+		return h("span", {}, input, r.unit ? ` ${r.unit.trim()}` : "", " ", err);
+	};
+	const rows = MENU_CATALOG.filter((r) => !R.hide.includes(r.id));
+	const settings = rows.filter((r) => r.label);
+	const groups = [];
+	for (const r of settings) {
+		let grp = groups.find((x) => x.name === r.group.en);
+		if (!grp) groups.push((grp = { name: r.group.en, label: tl(r.group), rows: [] }));
+		grp.rows.push(r);
+	}
+	const pick = radioPicker();
+	const voice = voicePart(api());
+	return [
+		// The title and the radio on one line, the notes under them: the settings below need the screen's height
+		h("div", { class: "menu-head" }, h("h3", {}, t("editor.menu.title")), h("label", { for: "m-radio" }, t("editor.lib.radio")), pick, voice.label, voice.sel),
+		h("p", { class: "small muted menu-help" }, t("editor.menu.help"), " ", t("editor.menu.keys_moved")),
+		voice.note,
+		// The categories never move: the open one's arrow points down and its settings show below them all
+		...menuCategories(groups, control),
+	];
+}
+
+// The category buttons in their fixed order, then one panel for each. One panel shows at a time, and a second press closes it
+function menuCategories(groups, control) {
+	const tabs = [], panels = [];
+	const show = () => groups.forEach((grp, i) => {
+		const open = menuOpen === grp.name;
+		tabs[i].setAttribute("aria-expanded", String(open));
+		panels[i].hidden = !open;
+	});
+	groups.forEach((grp, i) => {
+		tabs.push(h("button", { type: "button", class: "menu-cat", "data-group": grp.name, "aria-controls": "menu-panel-" + i }, grp.label));
+		panels.push(h("section", { class: "menu-group", id: "menu-panel-" + i, "aria-label": grp.label }, h("h4", {}, grp.label),
+			h("div", { class: "form-grid" }, ...grp.rows.map((r) =>
+				h("div", { class: "form-row" }, h("label", { for: "m-" + r.id }, tl(r.label)), control(r))))));
+		tabs[i].addEventListener("click", () => {
+			menuOpen = menuOpen === grp.name ? "" : grp.name;
+			show();
+		});
+	});
+	show();
+	return [h("div", { class: "menu-cats" }, ...tabs), ...panels];
 }
 
 // --- Signaling tone roll and preview ---
@@ -557,6 +854,12 @@ function sigPlay(rec, btn, t) {
 
 function problemsTab(p) {
 	if (!p.length) return notice(t("editor.problems.none"), "ok");
+	const dups = p.filter((x) => x.code === "duplicate" && x.table === "channels").length;
+	const fix = dups ? h("div", { class: "ed-actions" }, button(t("editor.names.fix"), () => {
+		let n = 0;
+		change(t("editor.names.fix"), () => ((n = uniqueChannelNames(S.model, null)) ? undefined : false));
+		say(t("editor.names.renamed", { n }), "ok");
+	}), h("span", { class: "small muted" }, t("editor.names.fix_help"))) : "";
 	const rows = p.map((x) => {
 		const what = x.item ? (x.item.number ? `${t(`editor.tab.${x.table}`)} ${x.item.number} · ${x.item.name}` : `${t(`editor.tab.${x.table}`)} · ${x.item.name}`) : t(`editor.tab.${x.table === "general" ? "radio" : x.table}`);
 		const go = x.item ? button(t("editor.problems.show"), () => {
@@ -566,7 +869,7 @@ function problemsTab(p) {
 		return h("tr", {}, h("td", {}, h("span", { class: `badge ${x.level === "error" ? "badge-bad" : "badge-testing"}` }, t(`editor.level.${x.level}`))),
 			h("td", {}, what), h("td", {}, t(`editor.problem.${x.code}`, { ...x.params, field: x.field ? t(`editor.field.${x.field}`) : "" })), h("td", {}, go));
 	});
-	return h("div", { class: "table-wrap" }, h("table", { class: "data" }, h("tbody", {}, ...rows)));
+	return h("div", {}, fix, h("div", { class: "table-wrap" }, h("table", { class: "data" }, h("tbody", {}, ...rows))));
 }
 
 // --- Files ---
@@ -710,7 +1013,10 @@ function sizedRadio(tr) {
 	return tr.end < cp.end - cp.base ? { ...r, codeplug: { ...cp, end: cp.base + tr.end } } : r;
 }
 
-function radioError(e) {
+// live: a radio was connected when it failed. The browser names a port that vanishes mid-transfer (the radio restarting,
+// the cable pulled) like a chooser closed with no radio picked: then it is a disconnection to say, not a choice (v0.4.5)
+function radioError(e, live = false) {
+	if (live && noDeviceChosen(e)) return t("flash.err.disconnected") + (e?.message ? ` (${e.message})` : "");
 	if (e instanceof TransportError) {
 		const p = { ...e.params };
 		if (typeof p.addr === "number") p.addr = `0x${p.addr.toString(16).toUpperCase()}`;
@@ -727,8 +1033,9 @@ function radioError(e) {
 // A failure with a radio: into the log and the console with what was being done, then shown with the way to report it
 async function fail(stage, e) {
 	const rec = diag.error(stage, e);
+	const live = !!S.conn;
 	await dropConnection();
-	const msg = radioError(e);
+	const msg = radioError(e, live);
 	if (msg) say(msg, "bad", { report: rec });
 }
 
@@ -923,9 +1230,12 @@ function readSkippedIddb() {
 async function readRadio() {
 	const go = () => exclusive(async () => {
 		try {
+			diag.note("read: connecting");
 			const c = await connect();
+			diag.note("read: connected", { radio: c?.radio?.id ?? null });
 			if (!c) return;
 			await onLine(c);
+			diag.note("read: radio on line");
 			// the ID database can be megabytes: its header first, and a long read of it offered, not made. Then one read
 			// (one progress bar) of the codeplug and, when wanted, the database
 			// a database known from this session, or from an earlier one's image with the same header: only changed blocks move
@@ -937,6 +1247,7 @@ async function readRadio() {
 			const rate = c.rate || (c.cable ? 9000 : 30000);
 			const seconds = cached ? 0 : Math.ceil(dbBytes / rate);
 			const readDb = dbBytes > 0 && (seconds < IDDB_ASK || await askIddb(c, db, dbBytes, seconds));
+			diag.note("read: reading", { dbBytes, readDb, cached });
 			const t0 = performance.now(), moved = c.transport.moved;
 			// the header just read serves as the cache for its own block on a first read
 			const img = await withProgress(t("editor.reading", { radio: c.radio.name }), (bar, signal) =>
@@ -954,7 +1265,9 @@ async function readRadio() {
 				// the model without the database (its header erased): a write leaves the radio's as it is
 				img.bytes.fill(0xFF, IDDB_HEADER[0], IDDB_HEADER[1]);
 			}
+			diag.note("read: decoding");
 			load(decode(img), `${c.radio.id}-codeplug`, { fromRadio: true });
+			diag.note("read: loaded", { channels: S.model.channels.length });
 			S.iddbSkipped = db && !readDb ? { count: db.count, bytes: dbBytes, seconds } : null;
 			if (S.iddbSkipped) refresh();
 			say(t("editor.read_done", { radio: c.radio.name, channels: S.model.channels.length, contacts: S.model.contacts.length }), "ok");
@@ -973,6 +1286,7 @@ async function readRadio() {
 			await fail("read codeplug", e);
 		}
 	});
+	diag.note("read: clicked", { dirty: S.dirty, busy: radioBusy });
 	if (S.dirty) confirmDialog(t("editor.read_confirm"), t("editor.read"), go);
 	else go();
 }
@@ -1021,6 +1335,8 @@ function writeRadio() {
 }
 
 async function planWrite() {
+	setCurrentRadio(menuRadioOf(S.conn?.radio?.id) || menuRadio);
+	fillKeyDefaults(menuRadioOf(S.conn?.radio?.id) || menuRadio);
 	const errors = problems().filter((p) => p.level === "error");
 	if (errors.length) {
 		say(t("editor.err.fix_first", { n: errors.length }), "bad");
@@ -1032,6 +1348,11 @@ async function planWrite() {
 		if (!c) return;
 		stage = "prepare radio";
 		if (!await ensureStorage(c)) return;
+		// the startup picture fitted to this radio's screen when it was made for another (v0.3)
+		const fitted = fitBootImage(S.model, c.radio.id);
+		if (fitted) change(t("editor.boot.fitted", { radio: c.radio.name }), () => {
+			S.model.general = { ...S.model.general, bootImage: fitted };
+		});
 		stage = "encode codeplug";
 		const file = encode(S.model);
 		stage = "check radio";
@@ -1091,10 +1412,21 @@ async function planWrite() {
 			body.push(h("label", {}, box, " ", t("editor.keep_identity")),
 				h("p", { class: "small muted" }, t("editor.keep_identity_help", { name: g.radioName || none, id: g.dmrId || none })));
 		}
-		dialog(t("editor.write"), body, t("editor.write"), (close) => {
+		// The user's acknowledgment, before every write: transmit outside the amateur bands and power limits are theirs
+		const ack = h("input", { type: "checkbox" });
+		body.push(h("div", { class: "notice warn tx-notice" },
+			h("h3", {}, t("editor.txnotice.title")),
+			...["asis", "cert", "power", "emergency", "liability"].map((k) => h("p", { class: "small" }, t(`editor.txnotice.${k}`))),
+			h("label", { class: "check" }, ack, " ", h("strong", {}, t("editor.txnotice.accept")))));
+		const d = dialog(t("editor.write"), body, t("editor.write"), (close) => {
+			if (!ack.checked) return;
 			close();
+			diag.note("transmit notice accepted", {});
 			writeChosen(c, choice(), iddb, prepared);
 		});
+		const go = d.querySelector(".confirm-actions button:last-child");
+		go.disabled = true;
+		ack.addEventListener("change", () => { go.disabled = !ack.checked; });
 	} catch (e) {
 		await fail(stage, e);
 	}
@@ -1292,7 +1624,60 @@ function reportFiles() {
 
 async function start() {
 	initReporting({ tool: "editor", context: reportContext, attachments: reportFiles });
-	root.replaceChildren(h("div", { class: "ed-head" }, toolbar, status), messages, tabs, view);
+	await loadPrefs();
+	// The administrator code, asked when RX Only is turned off outside the amateur bands (guard.js)
+	// Nothing shows as it is typed, not even dots, and the cursor stays put (as a Linux password prompt): the box gives
+	// away neither the code's digits nor how many there are. Three wrong codes lock it for good (guard.js); then the
+	// same blank box asks for the master reset code
+	const waitText = (sec) => {
+		const hh = Math.floor(sec / 3600), mm = Math.ceil((sec % 3600) / 60);
+		return hh ? `${hh} h ${mm} min` : `${Math.max(1, mm)} min`;
+	};
+	setAdminPrompt(async () => {
+		const st = await adminStatus();
+		let master = st.locked;
+		const code = h("input", { type: "password", class: "admin-code", autocomplete: "off", spellcheck: "false", maxlength: "64",
+			"aria-label": t(master ? "editor.admin.master" : "editor.admin.code") });
+		const label = h("label", {}, t(master ? "editor.admin.master" : "editor.admin.code"));
+		const lead = h("p", {}, t(master ? "editor.admin.locked" : "editor.admin.lead"));
+		const note = h("p", { class: "small" }, st.wait_s ? t("editor.admin.master_wait", { time: waitText(st.wait_s) }) : "");
+		dialog(t("editor.admin.title"), [lead, h("div", { class: "form-row form-inline" }, label, code), note],
+			t("editor.admin.unlock"), async (close) => {
+				const typed = code.value;
+				code.value = "";
+				if (master) {
+					const r = await tryMasterCode(typed);
+					if (r.ok) {
+						master = false;
+						lead.textContent = t("editor.admin.lead");
+						label.textContent = t("editor.admin.code");
+						note.textContent = t("editor.admin.reset_done");
+					} else note.textContent = r.wait_s ? t("editor.admin.master_wait", { time: waitText(r.wait_s) }) : t("editor.admin.master_wrong");
+				} else {
+					const r = await tryAdminCode(typed);
+					if (r.ok) {
+						close();
+						say(t("editor.admin.unlocked"), "ok");
+						return;
+					}
+					if (r.locked) {
+						master = true;
+						lead.textContent = t("editor.admin.locked");
+						label.textContent = t("editor.admin.master");
+						note.textContent = "";
+					} else note.textContent = t("editor.admin.wrong");
+				}
+				code.focus();
+			});
+		setTimeout(() => code.focus(), 0);
+	});
+	// The buttons and the tabs stay under the page header while the tab's content scrolls (JARFF)
+	const top = h("div", { class: "ed-top" }, h("div", { class: "ed-head" }, toolbar, status), tabs);
+	root.replaceChildren(top, messages, view);
+	const header = document.querySelector(".site-header");
+	const under = () => root.style.setProperty("--ed-top", `${header?.offsetHeight || 0}px`);
+	under();
+	addEventListener("resize", under);
 	try {
 		const r = await fetch(`${ROOT}data/radios.json`);
 		S.radios = (await r.json()).radios || [];
@@ -1300,12 +1685,64 @@ async function start() {
 		S.radios = [];
 	}
 	const draft = await loadDraft();
-	if (draft?.bytes) {
+	// A codeplug that stopped the page the last time it was opened (the browser's "Aw, Snap"): not opened again by
+	// itself. The page offers it as a file, to open again, or a new codeplug (v0.4.1)
+	const OPENING = "rfc.draft_opening";
+	let stuck = false;
+	try {
+		stuck = !!localStorage.getItem(OPENING);
+	} catch {
+		// storage blocked: no guard
+	}
+	const restore = () => {
+		try {
+			localStorage.setItem(OPENING, String(Date.now()));
+		} catch {
+			// no guard
+		}
 		load(decode(imageFrom(draft.bytes)), draft.name || "codeplug");
 		S.dirty = !!draft.dirty;
 		refresh();
 		say(t("editor.draft_restored", { time: fmtDate(new Date(draft.at), { dateStyle: "medium", timeStyle: "short" }) }), "info");
-	} else load(empty(), "codeplug");
+		// It drew and the page lived on: the guard comes off. Also when the page is closed or reloaded before then
+		// (JARFF): a page the browser stopped never gets to say goodbye, so only that leaves the guard
+		const opened = () => {
+			removeEventListener("pagehide", opened);
+			try {
+				localStorage.removeItem(OPENING);
+			} catch {
+				// nothing
+			}
+		};
+		addEventListener("pagehide", opened);
+		setTimeout(opened, 1500);
+	};
+	if (draft?.bytes && stuck) {
+		draftHeld = true;
+		load(empty(), "codeplug");
+		const when = fmtDate(new Date(draft.at), { dateStyle: "medium", timeStyle: "short" });
+		const n = h("div", { class: "notice warn" },
+			h("p", {}, t("editor.draft_stuck", { time: when })),
+			h("div", { class: "form-inline" },
+				button(t("editor.draft_stuck_save"), () => download(`${datedName(draft.name || "codeplug")}-restore.bin`, draft.bytes)),
+				button(t("editor.draft_stuck_open"), () => {
+					n.remove();
+					draftHeld = false;
+					restore();
+				}, { quiet: true }),
+				button(t("editor.draft_stuck_new"), async () => {
+					n.remove();
+					draftHeld = false;
+					try {
+						localStorage.removeItem(OPENING);
+					} catch {
+						// nothing
+					}
+					await clearDraft();
+				}, { quiet: true })));
+		messages.prepend(n);
+	} else if (draft?.bytes) restore();
+	else load(empty(), "codeplug");
 	if (!serialSupported() && !S.sim) say(t("editor.no_serial"), "info");
 	if (S.sim) say(t("editor.sim"), "info");
 }

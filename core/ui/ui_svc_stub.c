@@ -14,6 +14,8 @@
 // What each package provides, ORed; a package defines its own ui_svc_feat_* when it connects its calls
 WEAK uint32_t ui_svc_feat_voice(void) { return 0; }
 WEAK void ui_svc_boot_text(char line1[17], char line2[17]) { line1[0] = line2[0] = '\0'; }
+WEAK bool ui_svc_boot_image(ui_boot_image_t *out) { (void)out; return false; }
+WEAK bool ui_svc_boot_image_row(const ui_boot_image_t *bi, uint16_t row, uint8_t *out) { (void)bi; (void)row; (void)out; return false; }
 WEAK void ui_svc_name_get(uint8_t which, char out[17]) { (void)which; out[0] = '\0'; }
 WEAK bool ui_svc_name_set(uint8_t which, const char *text) { (void)which; (void)text; return false; }
 WEAK uint32_t ui_svc_feat_data(void) { return 0; }
@@ -68,6 +70,7 @@ WEAK bool ui_svc_zone_pending(void) { return false; }
 WEAK bool ui_svc_save_talk_target(uint32_t id, bool private_call) { (void)id; (void)private_call; return false; }
 
 WEAK bool ui_svc_scan(bool on) { (void)on; return false; }
+WEAK void ui_svc_scan_here(void) { ui_svc_scan(false); }
 WEAK bool ui_svc_roam(uint8_t cmd) { (void)cmd; return false; }
 #if CONFIG_DMR_TRUNK
 WEAK int ui_svc_t3_channel(uint16_t num, const channel_t *ch, bool *usable) { (void)num; (void)ch; (void)usable; return -1; }
@@ -79,6 +82,7 @@ WEAK void ui_svc_t3_dial(const char *digits) { (void)digits; }
 WEAK bool ui_svc_t3_cli(uint32_t gw, char *out, size_t len) { (void)gw; (void)out; (void)len; return false; }
 #endif
 WEAK bool ui_svc_scan_skip(void) { return false; }
+WEAK bool ui_svc_scan_priority(void) { return false; }
 WEAK bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel) { (void)ref; (void)sel; return false; }
 WEAK bool ui_svc_dual_get(ui_dual_ref_t ref[2], uint8_t *sel) { (void)ref; (void)sel; return false; }
 WEAK bool ui_svc_vfo_get(uint8_t index, channel_t *out) { (void)index; (void)out; return false; }
@@ -104,6 +108,8 @@ WEAK void ui_svc_poll(void)
 #endif
 }
 WEAK void ui_svc_keys_poll(void) { }
+WEAK void ui_svc_bcast_poll(void) { }
+WEAK void ui_svc_menu_keys_poll(void) { }
 // Without key assignment no home key sends ACT_HOME_KEY_n: every action is the key map's
 WEAK uint8_t ui_svc_home_key(uint8_t action, uint8_t gesture, bool home) { (void)gesture; (void)home; return action; }
 WEAK bool ui_svc_key_offered(uint8_t id, int32_t value) { (void)id; (void)value; return false; }
@@ -241,10 +247,64 @@ static int32_t settings[UI_SET_RAM_COUNT] = {
 // (ui_svc_storage.c keeps the ones settings_t has fields for: these are the defaults of the rest, and the UI's
 // stand-ins in a build without the store)
 
-int32_t ui_svc_ram_get(uint8_t id) { return id < UI_SET_RAM_COUNT ? settings[id] : 0; }
+// The screen style: Standard in the stub, so the host tests and the gallery keep the original layout
+static int32_t ram_style = 1;
+static int32_t ram_scan_speed = 3;
+static int32_t ram_scan_screen;
+static int32_t ram_zone_memory = 1;
+static int32_t ram_scan_trunk = 1;
+static int32_t ram_p25_tg = UI_P25_TG_NAME;
+static int32_t ram_bcast = 1;	// UI_SET_BCAST_FM: on
+
+int32_t ui_svc_ram_get(uint8_t id)
+{
+	if (id == UI_SET_STYLE)
+		return ram_style;
+	if (id == UI_SET_BCAST_FM)
+		return ram_bcast;
+	if (id == UI_SET_SCAN_SPEED)
+		return ram_scan_speed;
+	if (id == UI_SET_SCAN_SCREEN)
+		return ram_scan_screen;
+	if (id == UI_SET_ZONE_MEMORY)
+		return ram_zone_memory;
+	if (id == UI_SET_SCAN_TRUNK)
+		return ram_scan_trunk;
+	if (id == UI_SET_P25_TG)
+		return ram_p25_tg;
+	return id < UI_SET_RAM_COUNT ? settings[id] : 0;
+}
 
 bool ui_svc_ram_set(uint8_t id, int32_t value)
 {
+	if (id == UI_SET_STYLE) {
+		ram_style = value;
+		return true;
+	}
+	if (id == UI_SET_BCAST_FM) {
+		ram_bcast = value != 0;
+		return true;
+	}
+	if (id == UI_SET_SCAN_SCREEN) {
+		ram_scan_screen = value == UI_SCAN_SCREEN_PLAIN;
+		return true;
+	}
+	if (id == UI_SET_SCAN_SPEED) {
+		ram_scan_speed = value;
+		return true;
+	}
+	if (id == UI_SET_ZONE_MEMORY) {
+		ram_zone_memory = value != 0;
+		return true;
+	}
+	if (id == UI_SET_SCAN_TRUNK) {
+		ram_scan_trunk = value != 0;
+		return true;
+	}
+	if (id == UI_SET_P25_TG) {
+		ram_p25_tg = value == UI_P25_TG_NUMBER ? UI_P25_TG_NUMBER : UI_P25_TG_NAME;
+		return true;
+	}
 	if (id >= UI_SET_RAM_COUNT)
 		return false;	// past the table (RAM is short): the codeplug's, set through ui_svc_storage.c
 	settings[id] = value;
@@ -253,3 +313,4 @@ bool ui_svc_ram_set(uint8_t id, int32_t value)
 
 WEAK int32_t ui_svc_setting_get(uint8_t id) { return ui_svc_ram_get(id); }
 WEAK bool ui_svc_setting_set(uint8_t id, int32_t value) { return ui_svc_ram_set(id, value); }
+WEAK bool ui_svc_codeplug_writable(void) { return true; }

@@ -21,6 +21,10 @@
 #define CODEPLUG_KEY_TOT_WARN_TONE	0x0004u	// bool: the tone before the TX time-out
 #define CODEPLUG_KEY_BATTERY_TONE	0x0005u	// bool: the low and critical battery tones
 #define CODEPLUG_KEY_TX_DENY_TONE	0x0006u	// bool: the tone when PTT is refused or a transmission cut
+// JARFF: the Settings rows, key = base + the row's setting id (ui_setting_t), an int each
+#define CODEPLUG_KEY_MENU_BASE	0x1E00u
+#define CODEPLUG_MENU_KEYS_LAST	0x1EFFu
+#define CODEPLUG_KEY_BCAST_FM	0x000Au		// bool: the broadcast FM receiver on (absent: the radio's own setting)
 // Tier III systems' own records, key = base + system (docs/spec/dmr-trunking-codeplug.md 5)
 #define CODEPLUG_KEY_T3_POLL	0x0800u		// the short data poll setting and reply, 0x0800-0x08FF
 #define CODEPLUG_KEY_T3_SUPL	0x0900u		// the supplementary user data the radio offers, 0x0900-0x09FF

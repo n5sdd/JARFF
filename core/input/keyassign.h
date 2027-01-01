@@ -45,6 +45,11 @@ typedef enum {
 	KEYFN_MONITOR_TOGGLE,	// latch the monitor on / off, as quick tile 5 does (FM: the squelch held open; DMR: digital monitor)
 	KEYFN_SPLIT,		// a duplex channel's repeat, talkaround, reverse in turn, for now (radio-features.md 6.3)
 	KEYFN_YSF_ROOMS,	// the Rooms page (CONFIG_YSF; on a YSF channel)
+	KEYFN_FM_RADIO,		// broadcast FM on / off: the FM radio, and back to the channel (CONFIG_BCAST_FM; JARFF)
+	KEYFN_CH_UP,		// the next channel (the VFO: a step up) (JARFF v0.5)
+	KEYFN_CH_DOWN,		// the previous channel (the VFO: a step down)
+	KEYFN_VOL_UP,		// the volume a step up, its bar shown (a radio without a volume knob)
+	KEYFN_VOL_DOWN,		// the volume a step down
 	KEYFN_COUNT
 } keyfn_t;
 

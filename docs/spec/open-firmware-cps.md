@@ -590,6 +590,7 @@ Flash image 0x00000 holds the custom data area:
 | 3 | Satellite TLE set. qdmr writes 0x9E0 bytes: magic 3, then 25 records of 0x64 bytes (name, epoch, orbit elements as packed BCD, FM and APRS up/downlinks, CTCSS, beacon, APRS path) |
 | 4 | Day theme colors (color radios) |
 | 5 | Night theme colors |
+| 0x4E354231 | RadioFoundry N5SDD fork: the startup picture on color radios (`core/codeplug/boot_image.h`): magic `N5BI`, width, height, 4 bits per pixel, the colors used, flags, a CRC-32, a 16-color RGB565 palette, then the pixel rows. Written by the Codeplug Editor; a missing or damaged one leaves the N5SDD boot screen |
 
 A block's length can't change once written; the firmware rewrites a block only when the length is the same.
 

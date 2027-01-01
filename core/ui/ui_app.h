@@ -59,6 +59,8 @@ typedef struct {
 	uint8_t volbar_side;	// ... the side marked: 0 A, 1 B
 } ui_app_status_t;
 void ui_app_status(ui_app_status_t *st);
+// Home shows the word SCANNING alone (Settings, Scan screen): the scan doesn't wait for its stops to be drawn
+bool ui_app_scan_plain(void);
 // The label of the focused row on a list screen ("" otherwise), for scripted checks
 const char *ui_app_focus_label(void);
 

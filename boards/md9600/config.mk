@@ -68,3 +68,7 @@ CONFIG_LANG_ES ?= n
 # The maximal configuration leaves the other languages and their fonts (about 110 KB) out of its flash check.
 CONFIG_RX_EXT ?= n
 BOARD_NOT_WRITTEN += RX_EXT	# no receive range in its chip documents (a PLL and an IF chain, no single receiver chip)
+
+# JARFF: with the fork's additions, these don't fit the flash: zone sharing and the diagnostics screen
+CONFIG_ZONE_SHARE ?= n
+CONFIG_DIAG ?= n

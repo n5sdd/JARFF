@@ -287,7 +287,7 @@ uint32_t ui_svc_feat_radio(void)
 	return (CONFIG_SCAN ? UI_FEAT_SCAN : 0) | (CONFIG_DMR_ROAMING ? UI_FEAT_ROAMING : 0) |
 	       (motor ? UI_FEAT_VIBRATE : 0) | (radio_volume_soft() ? UI_FEAT_VOLUME : 0) |
 	       (knob ? UI_FEAT_VOLUME_KNOB : 0) |
-	       (radio_bcast_capable() ? UI_FEAT_BCAST : 0) | (CONFIG_POSITION && board_has_gps() ? UI_FEAT_GPS : 0) |
+	       (radio_bcast_hw() ? UI_FEAT_BCAST : 0) | (CONFIG_POSITION && board_has_gps() ? UI_FEAT_GPS : 0) |
 	       (ref_trim_available() ? UI_FEAT_REF_TRIM : 0) |
 	       (speaker_out_available() != 0 ? UI_FEAT_SPEAKER_SELECT : 0) |
 #if CONFIG_P25
@@ -327,8 +327,26 @@ bool ui_svc_talk_to(uint32_t id, bool private_call, uint8_t life)
 // scan (or the VFO band scan in the VFO) the way the radio core chooses
 bool ui_svc_scan(bool on)
 {
-	radio_req_scan(on ? RSCAN_TOGGLE : RSCAN_STOP);
+	// Off goes back to the channel the scan started on; "Stop here" is ui_svc_scan_here
+	radio_req_scan(on ? RSCAN_TOGGLE : RSCAN_CANCEL);
 	return true;
+}
+
+void ui_svc_scan_here(void)
+{
+	radio_req_scan(RSCAN_STOP);
+}
+
+bool ui_svc_scan_priority(void)
+{
+	radio_view_t v;
+	radio_get_view(&v);
+	if (v.vfo) {
+		return false;
+	}
+	bool set = radio_zone_priority(v.zone_index) != v.channel_number;
+	radio_req_scan(RSCAN_PRIORITY);
+	return set;
 }
 
 bool ui_svc_scan_skip(void)
@@ -358,8 +376,11 @@ bool ui_svc_dual(const ui_dual_ref_t ref[2], uint8_t sel)
 			if (!CONFIG_VFO)
 				return false;
 		} else if (r[i].pos >= CODEPLUG_ZONE_MAX || !codeplug_zone(r[i].zone, &z) || r[i].pos >= z.count ||
-			   !codeplug_channel(z.channels[r[i].pos], &ch) || codeplug_kind_trunked(ch.kind)) {
-			return false;	// a trunked channel (P25 or Tier III) follows its system: not one to watch
+			   !codeplug_channel(z.channels[r[i].pos], &ch) ||
+			   (codeplug_kind_trunked(ch.kind) && !(CONFIG_P25_TRUNK && ch.kind == CODEPLUG_KIND_P25_TRUNK))) {
+			// A Tier III trunked channel follows its system: not one to watch. A P25 trunked one is watched by
+			// visits to its control channel (JARFF; the radio core has the last word)
+			return false;
 		}
 	}
 	if (sel > 1 || (r[0].vfo == r[1].vfo && r[0].zone == r[1].zone && r[0].pos == r[1].pos))
@@ -402,6 +423,10 @@ bool ui_svc_dual_rx(const radio_view_t *v, uint8_t pane, ui_dual_rx_t *out)
 		out->active = out->heard = v->state == RS_RX;
 		out->rssi_dbm = v->rssi_dbm;
 		out->dmr = v->ch.mode == RADIO_MODE_DMR;
+#if CONFIG_DSTAR
+		if (v->ch.mode == RADIO_MODE_DSTAR && v->state == RS_RX && v->dstar.my[0])
+			strncpy(out->src_name, v->dstar.my, sizeof out->src_name - 1);
+#endif
 #if CONFIG_YSF
 		if (v->ch.mode == RADIO_MODE_YSF && v->state == RS_RX && v->ysf.src[0]) {
 			out->ysf = true;
@@ -525,6 +550,18 @@ void ui_svc_apply(uint8_t id, int32_t value)
 	case UI_SET_SCAN_TONE:
 		rs.scan_beep = value != 0;
 		break;
+	case UI_SET_SCAN_SPEED:		// a value of the radio task's own, read at each scan stop
+		radio_scan_speed_set((uint8_t)value);
+		return;
+	case UI_SET_VOICE_PROMPTS:
+		radio_voice_prompts_set(value != 0);
+		return;
+	case UI_SET_ZONE_MEMORY:
+		radio_zone_memory_set(value != 0);
+		return;
+	case UI_SET_SCAN_TRUNK:
+		radio_scan_trunk_set(value != 0);
+		return;
 	case UI_SET_SIG_DMR ... UI_SET_SIG_STEP:	// a job in ui_svc_storage.c (the settings area's record), which sets them
 		return;
 	case UI_SET_VFO_STEP:		// 10 Hz units; 833 is the exact 8.33 kHz grid

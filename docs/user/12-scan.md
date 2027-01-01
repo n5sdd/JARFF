@@ -4,6 +4,13 @@
 
 Which radios have scan and dual watch verified is in the [Radio reference](23-radios.md).
 
+While a zone scan runs and the Home screen is lit, each channel stays up long enough to be drawn, so you can watch the
+scan step through the zone in order. The status bar says **SCAN**. A scan stops on a channel with traffic and moves on
+when the traffic ends. With the screen off or in a menu, the scan does not wait for the screen.
+
+For a faster scan, set **Settings > Talk & listen > Scan screen** to **Word only**. Home then shows the word
+**SCANNING** while the scan looks for traffic, and the channel when the scan stops on a signal.
+
 ## Starting and stopping
 
 | Start | Stop |
@@ -14,6 +21,13 @@ Which radios have scan and dual watch verified is in the [Radio reference](23-ra
 On a channel the radio scans the current zone ("Scanning this zone"). In the VFO it sweeps the band the VFO frequency
 is in ("Scanning the band"). The status line shows SCAN, and the channel name changes as the scan moves.
 
+Stopping the scan goes back to the channel (or VFO frequency) the scan started on. To stay on the channel the scan is
+on instead, press **#** and choose **Stay here**. Pressing PTT while the scan holds a signal replies on that
+channel.
+
+A faster scan speed shortens the time on FM channels. Digital and P25 trunked channels keep the time the radio needs to
+hear a call, so a zone with many digital channels gains less from a higher speed.
+
 A scan needs at least one other channel to go to. It doesn't run in hotspot mode or while you transmit.
 
 If dual watch is running, starting a scan stops it. The radio stays on the selected channel and scans from there.
@@ -21,7 +35,14 @@ If dual watch is running, starting a scan stops it. The radio stays on the selec
 ## How the scan moves
 
 - The scan visits the zone's channels in order, from the one it started on. It skips empty positions and channels
-  the codeplug marks to skip. FM, DMR, P25 and NXDN channels can be mixed. P25 trunked channels are skipped.
+  the codeplug marks to skip. FM, DMR, P25 and NXDN channels can be mixed. P25 trunked channels are visited too
+  (JARFF; Settings > Talk & listen > Scan trunked P25, on by default; off, they are skipped).
+- On a P25 trunked channel the radio looks for the system's control channel for up to 1 s, then watches it for 2 s
+  more for a call to one of the channel's talkgroups (its RX group list). A call it follows stops the scan there as
+  any call does, and the scan goes on after the call ends and the resume delay passes. With nothing for you, the
+  scan moves to the next channel: each trunked channel adds about 3 s to a pass (at scan speeds 1 and 2, more). One
+  receiver can watch one control channel at a time, so put a system's talkgroups in one trunked channel's RX group
+  list rather than in several trunked channels of the same system.
 - On each channel it listens for 150 ms. An FM channel stops the scan when the squelch opens (with the channel's tone,
   if it needs one). A DMR, P25 or NXDN channel stops it when the radio plays a call. On a signal it listens up to
   1.5 s for a call it would play.
@@ -31,13 +52,24 @@ If dual watch is running, starting a scan stops it. The radio stays on the selec
 - On a signal the scan holds. It moves on 2 s after the signal ends, and stays if the signal comes back.
 - Holding **Monitor** pauses the scan.
 
+## Priority channel
+
+Each zone can have one priority channel. Start a scan, and when it stops on the
+channel you want, press **#**, then **4**. The radio keeps it through a power off. The same two keys on that channel
+clear it.
+
+The scan returns to the priority channel after every two others. While a call holds the scan on another channel, the
+radio looks at the priority channel about every 2 s, and moves there if it finds a signal it would stop on. It has one
+receiver, so each look makes a short gap in the audio. Without a chosen channel, **scan priority** uses the channel
+the scan started on. No look is made to or from a P25 trunked channel.
+
 ## While scanning
 
 | Key | Does |
 |---|---|
 | **PTT** | Stops on the channel that last held the scan and talks there. While the scan is still searching, it goes back to the start channel and talks there |
 | **#** | Opens the scan actions for the channel that stopped the scan |
-| **Back** | Stops the scan |
+| **Back** | Stops the scan and goes back to the channel it started on |
 | Changing channel, zone or VFO yourself | Ends the scan where you put it |
 
 <img src="../ux/screens/160x120i5/scan_actions.png" width="200" alt="Scan actions">
@@ -49,6 +81,7 @@ The scan actions:
 | 1 | Skip channel for now | Skips the channel until the scan stops ("Skipped until the scan stops") |
 | 2 | Stay here | Stops the scan on this channel |
 | 3 | Always skip | Not built yet. Edit scan lists in qdmr |
+| 4 | Priority channel | Saves this channel as its zone's priority channel, or clears it |
 
 A noisy channel takes two presses this way (**#**, then **1**). Set a side key to **Scan skip** in
 [Settings > Keys](17-settings.md), on its press or its long press, and one press does what action 1 does.
@@ -69,7 +102,11 @@ VFO. It is two frequencies, not the two timeslots of one DMR frequency.
 - The radio has one receiver, so it alternates between A and B. A call on one can be missed while the radio is on the
   other. A radio with two receivers would hear both and show a call on each channel at once. No radio has that yet
   ([Radio reference](23-radios.md#dual-watch-on-each-radio)).
-- A or B can be a P25 or NXDN channel, but not a trunked P25 channel. On a radio with two receivers, the second one
+- A or B can be a P25 or NXDN channel, and a P25 trunked channel. On the trunked
+  side the radio looks for the system's control channel for up to 1 s and watches it for 2 s more for a call to one
+  of the channel's talkgroups; a call it follows holds the watch there until it ends and the delay passes, then it
+  goes back to the other channel. While the radio is on the trunked side the other channel isn't heard, so a call
+  there can start up to about 3 s before the radio comes back to it. A DMR Tier III trunked channel can't be A or B. On a radio with two receivers, the second one
   doesn't take P25 or NXDN: the radio alternates when the channel not selected is one.
 
 ### Start it

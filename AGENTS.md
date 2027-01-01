@@ -78,7 +78,7 @@ as skipped when it's missing.
 
 ## Where things are
 
-The source tree is in [README.md, Layout](README.md#layout). The layers and the core's directories are in
+The source tree is in [README.md, Layout](README.md). The layers and the core's directories are in
 [docs/dev/architecture.md](docs/dev/architecture.md).
 
 ## How to work here

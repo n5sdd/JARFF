@@ -172,7 +172,7 @@ nxdnEngineTestNxdnRx: nxdnEngineTest.c $(CORE)/nxdn/nxdn_engine.c $(CORE)/air/ai
 
 # The MBE synthesis core and the full-rate voice decoder on it (core/mbe), against golden vectors
 MBE2400 := $(wildcard $(CORE)/mbe/mbe2400*.c)
-MBE     := $(filter-out $(MBE2400),$(wildcard $(CORE)/mbe/*.c))
+MBE     := $(filter-out $(MBE2400) $(CORE)/mbe/dstarVoice.c,$(wildcard $(CORE)/mbe/*.c))
 TESTS   += mbeTest
 mbeTest: mbeTest.c $(MBE) $(wildcard $(CORE)/mbe/*.h) $(CORE)/dsp/fxp.h
 	$(CC) $(CFLAGS) -Wshadow -o $@ mbeTest.c $(MBE) -lm
@@ -181,6 +181,23 @@ mbeTest: mbeTest.c $(MBE) $(wildcard $(CORE)/mbe/*.h) $(CORE)/dsp/fxp.h
 TESTS   += mbe2400Test
 mbe2400Test: mbe2400Test.c $(MBE) $(MBE2400) $(FEC) $(wildcard $(CORE)/mbe/*.h) $(CORE)/dsp/fxp.h
 	$(CC) $(CFLAGS) -Wshadow -DCONFIG_MBE2400=1 -o $@ mbe2400Test.c $(MBE) $(MBE2400) $(FEC) -lm
+
+# D-STAR (JARFF, core/dstar): the header and its FEC against MMDVM's vectors, the slow data; the
+# call layer through the framer (a call from its header, late entry, errors, noise); the voice path through the codec
+DSTAR   := $(CORE)/dstar/dstar_fec.c $(CORE)/dstar/dstar_slow.c
+TESTS   += dstarTest dstarCallTest dstarVoiceTest dstarModemTest dstarEngineTest dstarCodeplugTest
+dstarCodeplugTest: dstarCodeplugTest.c $(CORE)/dstar/dstar_codeplug.c $(CORE)/dstar/dstar_codeplug.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -o $@ dstarCodeplugTest.c $(CORE)/dstar/dstar_codeplug.c
+dstarTest: dstarTest.c $(DSTAR) $(CORE)/dstar/dstar.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ dstarTest.c $(DSTAR)
+dstarCallTest: dstarCallTest.c $(DSTAR) $(CORE)/dstar/dstar_call.c $(wildcard $(CORE)/dstar/*.h) $(CORE)/air/air_framer.c
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ dstarCallTest.c $(DSTAR) $(CORE)/dstar/dstar_call.c $(CORE)/air/air_framer.c
+dstarModemTest: dstarModemTest.c $(DSTAR) $(CORE)/dstar/dstar_call.c $(CORE)/air/air_framer.c $(CORE)/air/air_softmodem.c $(CORE)/air/air_softmodem_tx.c $(CORE)/air/air_softmodem.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_AIR=1 -o $@ dstarModemTest.c $(DSTAR) $(CORE)/dstar/dstar_call.c $(CORE)/air/air_framer.c $(CORE)/air/air_softmodem.c $(CORE)/air/air_softmodem_tx.c -lm
+dstarEngineTest: dstarEngineTest.c $(DSTAR) $(CORE)/dstar/dstar_call.c $(CORE)/dstar/dstar_engine.c $(wildcard $(CORE)/dstar/*.h) $(CORE)/air/air_voice.c $(CORE)/air/air_session.c $(CORE)/air/air_framer.c $(CORE)/air/air_softmodem.c
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_AIR=1 -DCONFIG_DSTAR=1 -o $@ dstarEngineTest.c $(DSTAR) $(CORE)/dstar/dstar_call.c $(CORE)/dstar/dstar_engine.c $(CORE)/air/air_voice.c $(CORE)/air/air_session.c $(CORE)/air/air_framer.c $(CORE)/air/air_softmodem.c -lm
+dstarVoiceTest: dstarVoiceTest.c $(CORE)/mbe/dstarVoice.c $(CORE)/mbe/dstarVoice.h $(MBE) $(MBE2400) $(FEC) $(CORE)/dsp/miclimit.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -DCONFIG_DSTAR=1 -DCONFIG_MBE2400=1 -o $@ dstarVoiceTest.c $(CORE)/mbe/dstarVoice.c $(MBE) $(MBE2400) $(FEC) -lm
 
 # The full-rate voice encoder (core/mbe): the quantizer against the dequantizer
 TESTS   += imbeEncTest
@@ -352,6 +369,18 @@ clean:
 
 # The radio core's state machine and the input gesture engine, against a fake board and codeplug (no RTOS)
 CORE_HAL := -I$(ROOT)/hal -Wshadow
+TESTS   += bootImageTest
+bootImageTest: bootImageTest.c $(CORE)/codeplug/boot_image.c $(CORE)/codeplug/boot_image.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ bootImageTest.c $(CORE)/codeplug/boot_image.c
+run: run-boot-image
+run-boot-image: bootImageTest
+	./bootImageTest
+.PHONY: run-boot-image
+run: run-dstar
+run-dstar: dstarTest dstarCallTest dstarVoiceTest dstarModemTest dstarEngineTest dstarCodeplugTest
+	./dstarTest && ./dstarCallTest && ./dstarVoiceTest && ./dstarModemTest && ./dstarEngineTest && ./dstarCodeplugTest
+.PHONY: run-dstar
+
 TESTS   += radioCoreTest inputTest switchFollowTest quadratureTest serialmicTest anytoneMicTest btAtTest
 
 # A Tier III trunked system on the radio (radio_sm.c's trunk block): the engine and what it reads PDUs with
@@ -371,7 +400,7 @@ RCORE   := radioCoreTest.c $(CORE)/radio/radio_sm.c $(CORE)/codeplug/codeplug_ke
            $(CORE)/radio/radio_hotspot.c $(CORE)/hotspot/mmdvm.c $(CORE)/hotspot/hotspot.c \
            $(CORE)/hotspot/hotspotUplink.c $(CORE)/hotspot/hotspotData.c $(CORE)/hotspot/dmrDataFrame.c \
            $(CORE)/hotspot/hotspotSfr.c $(CORE)/dmr/sfrRunner.c $(CORE)/dmr/sfr.c \
-           $(CORE)/ui/ui_svc_radio.c $(CORE)/ui/ui_svc_storage.c $(CORE)/ui/ui_svc_data.c \
+           $(CORE)/ui/ui_svc_radio.c $(CORE)/ui/ui_svc_storage.c $(CORE)/codeplug/boot_image.c $(CORE)/ui/ui_svc_data.c \
            $(CORE)/ui/ui_svc_emergency.c $(CORE)/input/keyassign.c sim/sim_flash.c \
            $(CORE)/debuglink/debuglink_view_radio.c $(CORE)/debuglink/dl_fmt.c $(CORE)/codeplug/zone_edit.c \
            $(CORE)/radio/pa_sweep.c $(CORE)/radio/pa_keyrun.c \
@@ -938,10 +967,10 @@ i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/
 UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_rooms.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/radio/tones.c \
            $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_edit.c $(CORE)/codeplug/zone_shift.c $(CORE)/radio/radio_am.c \
            $(CORE)/radio/radio_bcast.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
-           $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c
+           $(CORE)/support/support_info.c $(CORE)/codeplug/boot_image.c sim/ui_sim.c sim/ui_png.c
 # The About page's data header, as the firmware build makes it (tools/gen_about.py; the STM32F4 list stands in)
 ABOUT_H := out/gen/rfoundry_about.h
-$(shell python3 $(ROOT)/tools/gen_about.py $(ROOT)/AUTHORS $(ROOT)/platform/stm32f4/THIRD_PARTY $(ABOUT_H) >/dev/null)
+$(shell python3 $(ROOT)/tools/gen_about.py $(ROOT)/MAINTAINERS $(ROOT)/platform/stm32f4/THIRD_PARTY $(ABOUT_H) >/dev/null)
 UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS) $(SANFLAGS) -I$(CORE) -I$(ROOT)/hal -I. -Iout/gen \
            '-DGFX_FB_BYTES=(320u*320u*2u)' -DGFX_MAX_ROWS=320 -DCONFIG_FONT_XL=1 -DFONT_BOTH -DGFX_INDEXED=1 -DGFX_FIT_TRACE
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
@@ -1104,7 +1133,7 @@ CRASHT  := crashTest.c $(CORE)/crash/crash.c $(CORE)/crash/crash_trace.c $(CORE)
 	   $(CORE)/debuglink/dl_crash_view.c $(CORE)/debuglink/dl_fmt.c
 crashTest: $(CRASHT) $(CORE)/crash/crash.h $(ROOT)/hal/hal_crash.h $(CORE)/ui/ui_svc.h $(CORE)/debuglink/debuglink.h \
 	   $(CORE)/debuglink/debuglink_proto.h
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -o $@ $(CRASHT)
+	$(CC) $(CFLAGS) -DCONFIG_CRASH_REPORT=1 -I$(ROOT)/hal -Wshadow -o $@ $(CRASHT)
 
 # The crash capture (core/crash/crash_capture.c) on a stand-in RTOS (stubs/crash_rtos/): the transmitter off first, with
 # interrupts off, on every way in, before the store and the restart (docs/spec/crash-log.md 8); the task snapshot

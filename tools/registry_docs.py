@@ -32,7 +32,7 @@ import os
 import re
 import subprocess
 
-REPO_URL = "https://github.com/radiofoundry/radiofoundry"
+REPO_URL = "https://github.com/n5sdd/JARFF"
 SURVEY = "docs/spec/radios.md"
 SURVEY_HEADING = "Summary table"
 PORT_COLUMN = "Port"

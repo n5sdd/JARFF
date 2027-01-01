@@ -10,6 +10,7 @@
 #include <string.h>
 #include "ui_nav.h"
 #include "ui_svc.h"
+#include "ui_screens.h"
 #include "fmt.h"
 #include "font.h"
 #include "gfx.h"
@@ -192,6 +193,8 @@ static uint8_t shown_mode(const channel_t *c)
 		return RADIO_MODE_NXDN;
 	case CODEPLUG_KIND_YSF:
 		return RADIO_MODE_YSF;
+	case CODEPLUG_KIND_DSTAR:
+		return RADIO_MODE_DSTAR;
 	default:
 		return c->mode;
 	}
@@ -221,6 +224,7 @@ static void pane_fill(uint8_t i)
 		if (!codeplug_zone(ref[i].zone, z) || ref[i].pos >= z->count || !codeplug_channel(z->channels[ref[i].pos], &ui_tmp_ch))
 			return;
 		p->number = z->channels[ref[i].pos];
+		p->zpos = (uint16_t)(ref[i].pos + 1u);
 		strcpy(p->zone, z->name);
 		strcpy(p->name, ui_tmp_ch.name);
 	}
@@ -231,7 +235,7 @@ static void pane_fill(uint8_t i)
 	p->mode = shown_mode(&ui_tmp_ch);
 	p->am = p->mode == RADIO_MODE_FM && radio_am_channel(&ui_tmp_ch);	// as the receiver hears it (Home's mode word)
 	p->rx_hz = ui_tmp_ch.rx_hz;
-	if (p->mode == RADIO_MODE_P25 || p->mode == RADIO_MODE_NXDN || p->mode == RADIO_MODE_YSF)
+	if (p->mode == RADIO_MODE_P25 || p->mode == RADIO_MODE_NXDN || p->mode == RADIO_MODE_YSF || p->mode == RADIO_MODE_DSTAR)
 		return;	// no tone or slot: the engine's own squelch (the channel's settings say which)
 	sbuf_t b;
 	sb_init(&b, p->detail, sizeof p->detail);
@@ -754,16 +758,16 @@ bool ui_dual_home_key(const input_event_t *ev)
 	}
 }
 
-// The A/B key (a side key function, or a board's A/B key): the other channel. It does nothing else: the Dual watch
-// key (the same key held, on most radios) starts the watch
+// The A/B key (a side key function, or a board's A/B key): the other channel. With dual watch off it starts the watch
+// (JARFF: a field test found "Turn on dual watch first" with no way in sight to do it), so the
+// one key both starts it and switches between A and B; the Dual watch key and the quick tile turn it off
 void ui_dual_ab_key(void)
 {
 	ui_dual_t *d = dual();
 	if (d->on)
 		ui_dual_select(!d->sel);
 	else
-		ui_toast(TR(DUAL_TOAST_TURN_ON_FIRST, TEXT_ALT_OPEN "Turn on dual watch first"
-			TEXT_ALT_NEXT "Dual watch is off" TEXT_ALT_CLOSE));
+		ui_dual_key();
 }
 
 // The zone keys while it runs: the selected channel goes to the next or previous zone (from the VFO, the zone the
@@ -1166,6 +1170,10 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 			x->active = x->heard = true;
 			x->rssi_dbm = v->rssi_dbm;
 			x->dmr = shown_mode(&v->ch) == RADIO_MODE_DMR;	// a P25 or NXDN record keeps DMR
+#if CONFIG_DSTAR
+			if (shown_mode(&v->ch) == RADIO_MODE_DSTAR && v->dstar.my[0])
+				str_copy(x->src_name, sizeof x->src_name, v->dstar.my);
+#endif
 #if CONFIG_YSF
 			if (shown_mode(&v->ch) == RADIO_MODE_YSF && v->ysf.src[0]) {
 				x->ysf = true;
@@ -1183,6 +1191,15 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 			if (!x->ysf)
 				strncpy(x->src_name, v->dmr.call.src_name, sizeof x->src_name - 1);
 #endif
+#if CONFIG_P25
+			// A P25 call (a trunked side's too): its talk group alone, by name or number (UI_SET_P25_TG), not the caller
+			if (shown_mode(&v->ch) == RADIO_MODE_P25 && (v->p25.flags & RADIO_P25_RX) && v->p25.dst) {
+				sbuf_t tb;
+				x->p25 = true;
+				sb_init(&tb, x->src_name, sizeof x->src_name);
+				ui_p25_target(&tb, v);
+			}
+#endif
 		}
 	}
 	uint8_t sel0 = d->sel, back0 = d->back_to;
@@ -1196,6 +1213,11 @@ __attribute__((noinline)) bool ui_dual_tick(const radio_view_t *v, uint32_t now)
 				talk_back(d, i, now);
 		}
 		if (x->active) {
+#if CONFIG_P25
+			if (x->p25)
+				str_copy(caller_buf, sizeof caller_buf, x->src_name);
+			else
+#endif
 #if CONFIG_YSF
 			if (x->ysf)
 				caller_ysf(caller_buf, sizeof caller_buf, x);

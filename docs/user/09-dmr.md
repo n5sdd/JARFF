@@ -480,7 +480,7 @@ the reasons for each are in [Recommended ham trunked systems](../spec/ham-trunki
   control channel's frequencies and the site's number from the site's operator. The system form opens with the rest
   filled in: network model Huge, NET 1, category A, color code 1, registration on.
 - Or open the template
-  [ham-tier3.yaml](https://github.com/radiofoundry/radiofoundry/blob/main/docs/examples/ham-tier3.yaml) with **Open
+  [ham-tier3.yaml](https://github.com/n5sdd/JARFF/blob/main/docs/examples/ham-tier3.yaml) with **Open
   File** in the Codeplug Editor, change the radio ID, name and frequencies, and write the codeplug. The template holds
   the system, the BrandMeister talkgroups 91, 93, 3100 and 9 and one channel.
 

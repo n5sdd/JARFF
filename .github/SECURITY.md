@@ -6,8 +6,8 @@
 ## Reporting a vulnerability
 
 Report vulnerabilities privately. In GitHub,
-under [the project's Security Advisories](https://github.com/RadioFoundry/RadioFoundry/security/advisories),
-click [**Report a vulnerability**](https://github.com/RadioFoundry/RadioFoundry/security/advisories/new).
+under the project's Security Advisories,
+click **Report a vulnerability**.
 Don't open a public issue or pull request about it.
 
 Include what is affected (the firmware, and on which radio; the flasher; the web tools; the site; CI), the version

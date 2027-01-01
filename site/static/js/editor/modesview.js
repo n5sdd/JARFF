@@ -6,6 +6,7 @@
 // module (codeplug/mode_*.js); no mode is named here.
 
 import { formDialog, fallbackOptions } from "./views.js";
+import { extensions } from "./extensions.js";
 import { specField, parseSpec, formatSpec, label, liveSystemFields } from "./modefields.js";
 import { SYSTEM_TYPES, typeRow, typeName, offeredTypes, offeredKinds } from "../codeplug/modes.js";
 import { newSystem, newHamSystem, syncModes, systemTx, SHARE, MODE_LIMITS } from "../codeplug/channelmodes.js";
@@ -36,7 +37,7 @@ export function systemsTab(api, features) {
 			button(t("editor.modes.add"), () => {
 				const s = newSystem(m, Number(pick.value), newName(m, t));
 				systemDialog(api, s, true);
-			}, { disabled: full }), ham)) : null,
+			}, { disabled: full }), ham, ...extensions.tableActions("systems", api))) : null,
 	];
 	if (!systems.length) parts.push(h("p", { class: "grid-empty muted" }, t("editor.empty.systems")));
 	else {

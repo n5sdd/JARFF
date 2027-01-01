@@ -1,0 +1,8 @@
+[Desktop Entry]
+# Linux: the launcher with no terminal window (mark the file trusted or executable the first time)
+Type=Application
+Name=JARFF
+Comment=Install firmware and program your radio
+Exec=sh -c 'cd "$(dirname "%k")/../program" && exec python3 jarff.py --quit-when-idle'
+Terminal=false
+Categories=Utility;HamRadio;

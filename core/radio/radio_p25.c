@@ -65,6 +65,7 @@ typedef struct {
 	p25_follow_t f;
 	p25_follow_cfg_t cfg;
 	p25_follow_cc_t cc[P25_CP_CTL_MAX];
+	uint16_t groups[CODEPLUG_LIST_LEN];	// the channel's RX group list's talk groups (cfg.groups points here)
 	p25_follow_iden_t iden[P25_FOLLOW_IDENS];
 	// The last retune the follower asked (its tune hook, from either task): want moves past done until the radio
 	// task has carried it out
@@ -516,6 +517,9 @@ static void trunk_params(p25_trunk_t *t, const p25_trunk_cfg_t *l, bool tx, bool
 		c->flags |= P25_FOLLOW_BAD_CRC;
 	c->unit_id = (set.unit_id != 0 ? set.unit_id : l->unit_id) & 0xFFFFFFu;
 	c->talk_group = l->talk_group;
+	memcpy(t->groups, l->groups, sizeof t->groups);
+	c->groups = t->groups;
+	c->ngroups = l->ngroups;
 	if (tx && !l->listen_only && c->unit_id != 0 && c->talk_group != 0)
 		c->flags |= P25_FOLLOW_TX;
 	if (l->sys.options & P25_TSYS_NO_REG)
@@ -768,7 +772,6 @@ static void trunk_service(p25_mem_t *m)
 {
 	static const subtone_t no_tone = { TONE_NONE, 0 };
 	p25_trunk_t *t = &m->trunk;
-	uint32_t now = hal_millis();
 
 #if P25_P2_RX
 	// An engine that failed to reopen after a Phase 2 call tries again, or the control channel stays unheard
@@ -819,6 +822,9 @@ static void trunk_service(p25_mem_t *m)
 	}
 	if (!enter(&t->in_radio, &t->in_prov))
 		return;
+	// Sample inside the guard so the provider cannot timestamp a good block later than this tick.
+	uint32_t now = hal_millis();
+
 	if (t->owed) {
 		t->owed = false;
 		p25_follow_retuned(&t->f, now);

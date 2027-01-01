@@ -6,9 +6,21 @@
 #include "radio/radio.h"
 #include "config.h"
 
-bool radio_bcast_capable(void)
+static bool bcast_off;	// radio_bcast_set_enabled(false)
+
+bool radio_bcast_hw(void)
 {
 	return CONFIG_BCAST_FM && (board.caps & CAP_BCAST_FM) != 0 && board.bcast != NULL;
+}
+
+void radio_bcast_set_enabled(bool on)
+{
+	bcast_off = !on;
+}
+
+bool radio_bcast_capable(void)
+{
+	return radio_bcast_hw() && !bcast_off;
 }
 
 bool radio_bcast_band(uint32_t hz)

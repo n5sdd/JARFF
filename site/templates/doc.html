@@ -1,10 +1,12 @@
 <div class="wrap doc-layout">
 	<aside class="doc-side" aria-label="{{ section }}">
 		<p class="eyebrow"><a href="{{ home }}docs/index.html">{{t docs.title}}</a> / {{ section }}</p>
+		{{{ picker }}}
 		<ul>{{{ side }}}</ul>
 	</aside>
 	<article class="prose doc-body">
 		{{{ fallback }}}
+		{{{ note }}}
 		{{{ body }}}
 		<nav class="prev-next">{{{ prev_next }}}</nav>
 		<p class="muted small"><a href="{{ source }}">{{t docs.edit}}</a></p>

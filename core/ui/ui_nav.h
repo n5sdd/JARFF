@@ -47,6 +47,7 @@ typedef enum {
 	SCR_SATELLITE_TEXT,		// one 69-character TLE line
 	SCR_SIG_CHAIN,			// Settings > Signaling tones: one event's five steps (arg = sig_event_t)
 	SCR_ROOMS, SCR_ROOM_LIST,	// Rooms (CONFIG_YSF, ui_rooms.c): the node and room; a page of rooms
+	SCR_OPTPICK,			// the Classic style's option picker for a settings row (arg: group << 8 | row)
 #if CONFIG_BACKLIGHT_TEST
 	SCR_BL_TEST,			// Settings > Advanced > Backlight tests
 #endif
@@ -191,6 +192,7 @@ void ui_dual_ab_key(void);			// the A/B key: the other channel (a toast when the
 bool ui_dual_zone_step(int dir);		// the zone keys: the selected channel's zone (false: the watch is off)
 bool ui_dual_zone_home(void);			// the Home zone key: the selected channel to the first zone (same)
 void ui_dual_key(void);				// the Dual watch key: on (the last B, or the picker) / off
+void ui_fm_radio_key(void);			// the FM radio key: broadcast FM on (turned on in Settings if off) / off
 bool ui_dual_home_key(const input_event_t *ev);	// Home's keys while it runs (true: used)
 bool ui_dual_tick(const radio_view_t *v, uint32_t now);	// true: redraw
 const radio_view_t *ui_dual_view(const radio_view_t *v);	// the view with the selected channel's settings

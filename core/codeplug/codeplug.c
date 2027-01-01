@@ -1406,6 +1406,11 @@ bool codeplug_set_quick_keys(const uint16_t in[CODEPLUG_QUICK_KEYS])
 	return ok;
 }
 
+bool codeplug_custom_read(uint32_t off, void *buf, uint32_t len)
+{
+	return off < 0x10000u && len <= 0x10000u - off && flash_read(FL(off), buf, len);
+}
+
 void codeplug_boot_text(char line1[CODEPLUG_NAME_LEN + 1], char line2[CODEPLUG_NAME_LEN + 1])
 {
 	uint8_t b[2u * CODEPLUG_NAME_LEN];

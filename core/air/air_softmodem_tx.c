@@ -72,6 +72,25 @@ static const int16_t pulse_rrc[AIR_PULSE_TAPS] = {
 	103, 73, 35, -8, -48,
 };
 
+// D-STAR (JARFF, dstar.md 2): GMSK's frequency pulse, BT 0.5: a bit's rectangle through a
+// Gaussian filter, Phi((t + 1/2) / s) - Phi((t - 1/2) / s) with s = sqrt(ln 2) / (2 pi BT), t in symbols; each phase
+// summing to one symbol's level
+static const int16_t pulse_gmsk[AIR_PULSE_TAPS] = {
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 1, 6, 21, 68, 193, 485, 1075,
+	2110, 3690, 5783, 8191, 10596, 12673, 14206, 15116, 15412, 15116, 14206, 12673,
+	10596, 8191, 5783, 3690, 2110, 1075, 485, 193, 68, 21, 6, 1,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0,
+};
 #define EQ_ONE		16384		// Q14
 #define LEVEL_ONE	16		// hist's scale (shr_round by 4)
 #define LEVEL_MAX	(64 * LEVEL_ONE)	// a level out of the low-end filter at most: 32 taps of hist times a
@@ -95,6 +114,8 @@ static const int16_t *pulse_of(const air_profile_t *p)
 		return pulse_c4fm;
 	if (p->shape == AIR_SHAPE_RRC && p->shape_param == 20)
 		return p->shaper ? pulse_nxdn : pulse_rrc;
+	if (p->shape == AIR_SHAPE_GAUSS && p->shape_param == 50 && p->levels == 2)
+		return pulse_gmsk;
 	return NULL;
 }
 

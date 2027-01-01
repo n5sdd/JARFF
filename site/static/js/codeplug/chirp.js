@@ -108,7 +108,7 @@ export function importRows(m, rows, zoneName = "CHIRP", notes = new Map()) {
 			continue;
 		}
 		// The codeplug stores air band AM as receive-only FM. The receiver chooses AM by frequency.
-		const air = listenBand(rxHz) === "air";
+		const air = ["air", "cb"].includes(listenBand(rxHz));
 		if (mode !== "FM" && mode !== "NFM" && !(mode === "AM" && air)) {
 			note("mode");
 			continue;
@@ -203,7 +203,7 @@ export function exportChirp(m) {
 			notes.set("dmr", (notes.get("dmr") || 0) + 1);
 			continue;
 		}
-		const air = listenBand(c.rxHz) === "air";
+		const air = ["air", "cb"].includes(listenBand(c.rxHz));
 		const mode = air ? "AM" : c.bw === 25 ? "FM" : "NFM";
 		const diff = air ? 0 : c.txHz - c.rxHz;
 		const duplex = diff === 0 ? "" : Math.abs(diff) < 1e8 ? (diff > 0 ? "+" : "-") : "split";

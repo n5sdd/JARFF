@@ -5,6 +5,7 @@
 // mutex. It also implements the hotspot's radio operations (hotspot_radio_ops_t): they post requests and never wait,
 // so the host link's MMDVM replies stay fast (docs/testing/mmdvm-audit.md A-15).
 #include <string.h>
+#include "app/watchdog.h"
 #include "radio/radio.h"
 #include "radio/radio_sm.h"
 #include "board.h"
@@ -308,6 +309,17 @@ static void __attribute__((noinline)) loop_run(TickType_t now, TickType_t tick_p
 	}
 }
 
+// JARFF: at the fastest scan speeds a pass of the loop can outlast its period, so the task never
+// waits, the idle task never runs and the watchdog restarts the radio. A short sleep once idle has been kept out
+// (watchdog_rest_ms: 0 in normal running) lets it in
+static void __attribute__((noinline)) loop_rest(void)
+{
+	uint32_t ms = watchdog_rest_ms(hal_millis());
+	if (ms != 0) {
+		vTaskDelay(pdMS_TO_TICKS(ms));
+	}
+}
+
 static void radio_task(void *arg)
 {
 	(void)arg;
@@ -420,6 +432,7 @@ static void radio_task(void *arg)
 			published_serial = sm.serial;
 			publish();
 		}
+		loop_rest();
 	}
 }
 

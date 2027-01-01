@@ -219,6 +219,11 @@ msgctxt "APRS_BANNER_MSG_FROM"
 msgid "APRS message from "
 msgstr "APRS 信息来自 "
 
+#: core/ui/ui_app.c core/ui/ui_menus.c
+msgctxt "TOAST_CP_WRITE_FIRST"
+msgid "{Write a codeplug from the CPS first|Write a codeplug first}"
+msgstr "{请先用 CPS 写入编码|请先写入编码}"
+
 #: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
@@ -1188,11 +1193,6 @@ msgstr "{此处无其他信道：在 A|另一信道在 A}"
 msgctxt "DUAL_TOAST_B_HAS_OTHER_CHANNEL"
 msgid "{No other channel here: B has it|B has the other channel}"
 msgstr "{此处无其他信道：在 B|另一信道在 B}"
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_TURN_ON_FIRST"
-msgid "{Turn on dual watch first|Dual watch is off}"
-msgstr "{请先开双守候|双守候已关}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_B_ZONE"
@@ -3490,6 +3490,11 @@ msgid "Ask"
 msgstr "询问"
 
 #: core/ui/ui_menus.c
+msgctxt "CRASH_BODY_REPORT_AT"
+msgid "Report it with a photo of the Crash Log at:"
+msgstr "请附上崩溃日志的照片，在此报告："
+
+#: core/ui/ui_menus.c
 msgctxt "CRASH_BODY_NONE"
 msgid "No crash recorded."
 msgstr "无崩溃记录。"
@@ -3536,8 +3541,18 @@ msgstr "崩溃后"
 
 #: core/ui/ui_menus.c
 msgctxt "CRASH_ROW_CLEAR"
-msgid "Clear"
-msgstr "清除"
+msgid "After crash: clear"
+msgstr "崩溃后：清除"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_ROW_REPORT_ONLINE"
+msgid "Report on GitHub"
+msgstr "在 GitHub 上报告"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_ROW_BACK"
+msgid "Back"
+msgstr "返回"
 
 #: core/ui/ui_menus.c
 msgctxt "CRASH_ROW_NOT_NOW"
@@ -3635,6 +3650,11 @@ msgid "Rooms"
 msgstr "房间"
 
 #: core/ui/ui_menus.c
+msgctxt "TOOLS_ROW_FM_RADIO"
+msgid "FM radio"
+msgstr "调频收音"
+
+#: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
 msgid "Dual watch"
 msgstr "双守候"
@@ -3648,6 +3668,11 @@ msgstr "网络"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "串口"
+
+#: core/ui/ui_menus.c
+msgctxt "TOOLS_TOAST_FM_OFF"
+msgid "FM broadcast is off in Settings"
+msgstr "设置中已关闭调频广播"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"
@@ -3693,6 +3718,36 @@ msgstr "高对比度"
 msgctxt "SET_VALUE_THEME_NIGHT"
 msgid "Night (red)"
 msgstr "晚间（红色）"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_NAVY"
+msgid "Navy"
+msgstr "深蓝"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_AMBER"
+msgid "Amber"
+msgstr "橙色"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_TACTICAL"
+msgid "Tactical"
+msgstr "沙色"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_OCEAN"
+msgid "Ocean"
+msgstr "海蓝"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_SLATE"
+msgid "Slate"
+msgstr "浅色"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_NIGHT_GREEN"
+msgid "Night (green)"
+msgstr "晚间（青色）"
 
 #: core/ui/ui_menus.c
 msgctxt "VALUE_DEFAULT"
@@ -3829,6 +3884,26 @@ msgctxt "KEYFN_VALUE_TG_NAME_NUMBER"
 msgid "TG name / number"
 msgstr "TG 名称/号码"
 
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_CHANNEL_UP"
+msgid "Channel up"
+msgstr "信道上"
+
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_CHANNEL_DOWN"
+msgid "Channel down"
+msgstr "信道下"
+
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_VOLUME_UP"
+msgid "Volume up"
+msgstr "音量+"
+
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_VOLUME_DOWN"
+msgid "Volume down"
+msgstr "音量-"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_EMERGENCY"
 msgid "Emergency"
@@ -3838,6 +3913,26 @@ msgstr "紧急呼叫"
 msgctxt "SET_VALUE_UPDOWN_CHANNEL"
 msgid "Channel"
 msgstr "信道"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_P25_TG_NAME"
+msgid "Name"
+msgstr "名称"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_P25_TG_NUMBER"
+msgid "Number"
+msgstr "号码"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_SCAN_CHANNELS"
+msgid "Channels"
+msgstr "信道"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_SCAN_WORD"
+msgid "Word only"
+msgstr "仅文字"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_AUTOMATIC"
@@ -4005,6 +4100,16 @@ msgid "Idle steps"
 msgstr "空闲步骤"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_STYLE_CLASSIC"
+msgid "Classic"
+msgstr "原版"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_STYLE_STANDARD"
+msgid "Standard"
+msgstr "标准"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "亮度"
@@ -4040,6 +4145,11 @@ msgid "Hint row"
 msgstr "提示行"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCREEN_STYLE"
+msgid "Screen style"
+msgstr "显示风格"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"
 msgid "Language"
 msgstr "语言"
@@ -4073,6 +4183,11 @@ msgstr "VFO 步进"
 msgctxt "SET_LABEL_FM_BROADCAST_STEP"
 msgid "FM broadcast step"
 msgstr "调频广播步进"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FM_BROADCAST"
+msgid "FM broadcast"
+msgstr "调频广播"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MIC_GAIN"
@@ -4118,6 +4233,31 @@ msgstr "单频中继接收"
 msgctxt "SET_LABEL_SFR_CW_ID"
 msgid "SFR CW ID"
 msgstr "单频中继 CW ID"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCAN_SPEED"
+msgid "Scan speed"
+msgstr "扫描速度"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_ZONE_MEMORY"
+msgid "Zone remembers channel"
+msgstr "区域保持信道"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCAN_TRUNK"
+msgid "Scan trunked P25"
+msgstr "扫描P25集群"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_P25_TG"
+msgid "P25 talkgroup shows"
+msgstr "P25 通话组显示"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCAN_SCREEN"
+msgid "Scan screen"
+msgstr "扫描显示"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"
@@ -4465,6 +4605,11 @@ msgid "Colors are for color screens"
 msgstr "颜色仅用于彩屏"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_WHY_NIGHT_GREEN_ONLY"
+msgid "Night (green): green only"
+msgstr "晚间（青色）：仅青色"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_WHY_NIGHT_RED_ONLY"
 msgid "Night theme: red only"
 msgstr "晚间主题：仅红色"
@@ -4630,14 +4775,39 @@ msgid "Always skip"
 msgstr "总是跳过"
 
 #: core/ui/ui_menus.c
+msgctxt "SCAN_ROW_PRIORITY"
+msgid "Priority channel"
+msgstr "优先信道"
+
+#: core/ui/ui_menus.c
 msgctxt "SCAN_TOAST_STOPPED_HERE"
 msgid "Scan stopped here"
 msgstr "扫描停在此处"
 
 #: core/ui/ui_menus.c
+msgctxt "SCAN_TOAST_PRIORITY_SET"
+msgid "Priority channel saved"
+msgstr "优先信道已保存"
+
+#: core/ui/ui_menus.c
+msgctxt "SCAN_TOAST_PRIORITY_OFF"
+msgid "Priority channel cleared"
+msgstr "优先信道已清除"
+
+#: core/ui/ui_menus.c
 msgctxt "SCAN_TOAST_LISTS_USE_QDMR"
 msgid "Edit scan lists in qdmr"
 msgstr "在 qdmr 中编辑扫描列表"
+
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_WHY_NOT_ON_THIS_KEY"
+msgid "Not on this key"
+msgstr "此键不可用"
+
+#: core/ui/ui_menus.c
+msgctxt "HINT_OK_BACK"
+msgid "OK  Back"
+msgstr "OK  返回"
 
 #: core/ui/ui_menus.c
 msgctxt "LANG_VALUE_IN_USE"
@@ -4985,6 +5155,11 @@ msgid "ROAM"
 msgstr "漫游"
 
 #: core/ui/ui_screens.c
+msgctxt "HINT_RETURN"
+msgid "Return"
+msgstr "返回"
+
+#: core/ui/ui_screens.c
 msgctxt "HOME_STATE_P25T_HUNT"
 msgid "Finding system"
 msgstr "搜索中"
@@ -5155,6 +5330,11 @@ msgid "No callsign set"
 msgstr "未设置呼号"
 
 #: core/ui/ui_screens.c
+msgctxt "DENY_WHY_P25_NOT_HAM"
+msgid "P25: ham bands only"
+msgstr "P25:仅限业余频段"
+
+#: core/ui/ui_screens.c
 msgctxt "DENY_WHY_REPEATER_CHANNEL"
 msgid "Repeater channel: PTT off"
 msgstr "中继信道：PTT 关闭"
@@ -5293,6 +5473,11 @@ msgstr "在 qdmr 中设置 DMR ID"
 msgctxt "DENY_FIX_SET_YSF_CALLSIGN"
 msgid "Set callsign in My radio"
 msgstr "在“我的电台”中设置呼号"
+
+#: core/ui/ui_screens.c
+msgctxt "DENY_FIX_P25_LISTEN"
+msgid "Listen only here"
+msgstr "此处只能接收"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_FIX_TUNE_OUT_OF_BAND"
@@ -5678,6 +5863,41 @@ msgstr "{返回：信道通话组|返回 默认目标}"
 msgctxt "HOME_HINT_VFO"
 msgid "0-9 freq  * Quick  Up/Dn"
 msgstr "0-9 频率  * 快捷  上下"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_LAST_HEARD"
+msgid "Last heard"
+msgstr "最近呼叫"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_DMR_PRIVATE_TO_YOU"
+msgid "Private to you"
+msgstr "个呼给你"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_DMR_PRIVATE"
+msgid "Private"
+msgstr "个呼"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_INFO_SIMPLEX"
+msgid "Simplex"
+msgstr "单工"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_LABEL_TOT_LEFT"
+msgid " left"
+msgstr " 余"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_LABEL_NO_LIMIT"
+msgid "no limit"
+msgstr "不限时"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_SCANNING"
+msgid "SCANNING"
+msgstr "扫描中"
 
 #: core/ui/ui_screens.c
 msgctxt "DUAL_BODY_HEARD"

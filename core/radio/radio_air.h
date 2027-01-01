@@ -34,7 +34,7 @@ typedef struct {
 
 // Where the NXDN and YSF engines run: P25's memory while P25 idles, where the board's vocoder doesn't lend P25 its
 // own; else one block both share (radio_air_mem.c), as only one air mode runs at a time. *len: its size; NULL: none
-#if CONFIG_NXDN || CONFIG_YSF
+#if CONFIG_NXDN || CONFIG_YSF || CONFIG_DSTAR
 #include "air/air_session.h"
 
 void *radio_air_engine_mem(size_t *len);

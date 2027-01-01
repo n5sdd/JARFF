@@ -2,7 +2,7 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // The memory the NXDN and YSF engines run in (radio_air.h)
 #include "config.h"
-#if CONFIG_NXDN || CONFIG_YSF	// the whole file
+#if CONFIG_NXDN || CONFIG_YSF || CONFIG_DSTAR	// the whole file
 #include "board.h"
 #include "radio/radio_air.h"
 #if CONFIG_P25 && !defined(HAL_VOCODER_LEND_BYTES)
@@ -20,6 +20,9 @@ void *radio_air_engine_mem(size_t *len)
 #if CONFIG_YSF
 #include "ysf/ysf_engine.h"
 #endif
+#if CONFIG_DSTAR
+#include "dstar/dstar_engine.h"
+#endif
 
 // One block for whichever of them runs, 8-aligned as their users check (a uint64_t member is 4-aligned on some
 // cores: C-SKY's ABI, where the engines then refused the block)
@@ -29,6 +32,9 @@ typedef union {
 #endif
 #if CONFIG_YSF
 	ysf_engine_t ysf;
+#endif
+#if CONFIG_DSTAR
+	dstar_engine_t dstar;
 #endif
 	uint64_t u64;
 } engine_mem_t;
@@ -41,4 +47,16 @@ void *radio_air_engine_mem(size_t *len)
 	return &mem;
 }
 #endif
-#endif	// CONFIG_NXDN || CONFIG_YSF
+
+#include <stdint.h>
+
+void *radio_air_engine_get(size_t need)
+{
+	size_t len = 0;
+	void *m = radio_air_engine_mem(&len);
+
+	if (m == NULL || len < need || ((uintptr_t)m & 7u) != 0)
+		return NULL;
+	return m;
+}
+#endif	// CONFIG_NXDN || CONFIG_YSF || CONFIG_DSTAR

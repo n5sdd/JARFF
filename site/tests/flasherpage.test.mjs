@@ -19,7 +19,10 @@ const RADIOS = fixture("radios.json").radios, FB = fixture("flash-boards.json");
 const CARD = RADIOS.find((r) => r.variant_boards?.length);
 const COVERED = [CARD.flash.board, ...CARD.variant_boards.map((vb) => vb.id)].map((id) => ({ id, name: FB.boards[id].debuglink_names[0],
 	code: CARD.variants.find((v) => v.runs?.board === id).code }));
-const builtFor = (p) => p.calls.map((c) => c.match(/POST \S+\/builds (\{.*)/)?.[1]).filter(Boolean).map((b) => JSON.parse(b).board);
+// JARFF: no build service. The page loads the image in the package for the board it works with
+const PACKAGED = COVERED.map((b) => ({ board: b.id, version: "jarff-v0.0.0",
+	manifest: `firmware/${b.id}/rfoundry-${b.id}-jarff-v0.0.0.json`, image: `firmware/${b.id}/rfoundry-${b.id}-jarff-v0.0.0.bin` }));
+const builtFor = (p) => [...new Set(p.calls.map((c) => c.match(/^fetch GET \S*firmware\/([^/]+)\//)?.[1]).filter(Boolean))];
 
 // the variant that runs the card's own board, and a radio flashed through the C7 stub (practice on its stock firmware)
 const OWN = COVERED.find((b) => b.id === CARD.flash.board);
@@ -61,19 +64,19 @@ test("practice mode: Detect Radio connects nothing on a radio the practice run h
 test("a running radio of each board a card covers is recognized by Update > Connect and Detect Radio, and its board is built", async () => {
 	for (const b of COVERED) {
 		const radio = new FakeVersionRadio(b.name);
-		let p = await openPage("#update", { radio });
+		let p = await openPage("#update", { radio, releases: PACKAGED });
 		await p.press("Connect", 300);
 		await p.until(new RegExp(CARD.name));
 		assert.doesNotMatch(p.text(), /does not know/, b.name);
 		await p.press("Update", 300);
 		assert.deepEqual(builtFor(p), [b.id], b.name);
 
-		p = await openPage("", { radio });
+		p = await openPage("", { radio, releases: PACKAGED });
 		await p.press("Install");
 		await p.press("Detect Radio", 300);
 		await p.until(/Which variant is your radio/);
 		assert.deepEqual(p.find(`${b.code}: `).map((x) => x.attrs["aria-pressed"]), ["true"], `${b.name}: the variant is picked`);
-		await p.press("Build Firmware", 300);
+		await p.press("Use This Firmware", 300);
 		assert.deepEqual(builtFor(p), [b.id], b.name);
 	}
 });
@@ -103,7 +106,7 @@ test("practice Update of each board a card covers: the running radio names its v
 			await box.fire("change");
 			await p.press("Install");
 		}
-		await p.until(/Written\. The radio installs RadioFoundry/, 30000);
+		await p.until(/Written\. The radio installs JARFF/, 30000);
 		await p.press("Continue");
 		assert.equal(p.step(), "Done");
 		assert.deepEqual(portCalls(p), [], b.id);
@@ -114,7 +117,7 @@ test("practice Update of each board a card covers: the running radio names its v
 const OTHER = COVERED.find((b) => b.id !== CARD.flash.board);
 
 test("a variant picked, then Back and the same card again: the pick and its board stay, and that board is built", async () => {
-	const p = await openPage("");
+	const p = await openPage("", { releases: PACKAGED });
 	await p.press("Install");
 	await p.press(CARD.name);
 	await p.press(`${OTHER.code}: `);
@@ -122,7 +125,7 @@ test("a variant picked, then Back and the same card again: the pick and its boar
 	await p.press(CARD.name);
 	assert.deepEqual(p.find(`${OTHER.code}: `).map((x) => x.attrs["aria-pressed"]), ["true"]);
 	assert.doesNotMatch(p.text(), /Start Over and select|Start over and select/);
-	await p.press("Build Firmware", 300);
+	await p.press("Use This Firmware", 300);
 	assert.deepEqual(builtFor(p), [OTHER.id]);
 	// another card's radio: the pick goes with it
 	await p.press("← Back");
@@ -155,7 +158,7 @@ test("the variant corrected at Connect: the page builds again for its board, the
 	assert.deepEqual(portCalls(p), []);
 });
 
-test("a version link to an older version: the build leaves out the features that version lacks, and the page says which", async () => {
+test("a version link to an older version: the build leaves out the features that version lacks, and the page says which", { skip: "this fork has no build service" }, async () => {
 	const r = RADIOS.find((x) => !x.variants?.length && !x.flash.second && x.flash.backend !== "none");
 	const board = FB.boards[r.flash.board], size = 64;
 	const sha = createHash("sha256").update(new Uint8Array(size)).digest("hex");

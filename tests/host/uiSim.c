@@ -38,6 +38,19 @@
 // Screens for the gallery: a name and the script that reaches it from Home (zone 0, channel 3, a DMR channel)
 static const struct { const char *name, *script; } gallery[] = {
 	{ "boot", "splash" },
+#if CONFIG_UI_COLOR && CONFIG_DUAL_WATCH
+	// JARFF (N5SDD fork): its own screens, Classic style when the gallery is drawn with
+	// UI_GALLERY_STYLE=classic
+	{ "fork_dual_watch", "quick 7 wait:3000" },
+	{ "fork_dual_watch_call", "quick 7 wait:3000 hop:b rx:3112345,91,g,N0CALL_Operator" },
+#endif
+	{ "fork_tx_timer", "pttdown wait:12000" },
+	{ "fork_tx_fm_power", "down pttdown wait:5000" },
+#if CONFIG_P25
+	{ "fork_p25", "p25 dlmode:p25" },
+	{ "fork_p25_call", "p25 dlmode:p25 p25rx:1234567,10100,g,County_Dispatch" },
+	{ "fork_dual_p25_call", "dlmode:p25 quick 7 wait:3000 hop:b p25rx:1234567,10100,g,County_Dispatch" },
+#endif
 	{ "stub_entry", "splash:loader" },	// while the flashing tools have the radio (web flasher)
 	{ "home_dmr", "" },
 	{ "home_dmr_lastheard", "call:9991234,91,g wait:11000" },
@@ -559,8 +572,33 @@ static bool gallery_colors(void)
 	return true;
 }
 
+// The themes after the dark one the gallery shows its theme pages in: UI_GALLERY_THEMES (JARFF: any of
+// the nine), else sim_themes' three
+static const char *gal_themes[16];
+static int gal_nthemes;
+static bool gallery_themes(void)
+{
+	static char buf[160];
+	const char *env = getenv("UI_GALLERY_THEMES");
+	gal_nthemes = 0;
+	if (env == NULL || !*env) {
+		for (int i = 1; i < SIM_THEME_COUNT; i++)
+			gal_themes[gal_nthemes++] = sim_themes[i];
+		return true;
+	}
+	snprintf(buf, sizeof buf, "%s", env);
+	for (char *t = strtok(buf, " ,"); t != NULL; t = strtok(NULL, " ,")) {
+		if (sim_theme_find(t) < 0 || gal_nthemes == (int)(sizeof gal_themes / sizeof gal_themes[0])) {
+			fprintf(stderr, "UI_GALLERY_THEMES: %s isn't a theme, or too many\n", t);
+			return false;
+		}
+		gal_themes[gal_nthemes++] = t;
+	}
+	return true;
+}
+
 // Shots of a gallery screen: the screen itself, its highlight colors, then its themes after the dark one
-#define GAL_SHOTS	(1 + gal_ncolors + SIM_THEME_COUNT - 1)
+#define GAL_SHOTS	(1 + gal_ncolors + gal_nthemes)
 
 // Shot c of gallery screen i at display class g: c 0 the screen itself, 1.. its colors, then its themes. False: not
 // at this class
@@ -572,13 +610,18 @@ static bool gallery_shot(size_t i, int c, const sim_geom_t *g, char *name, size_
 		return false;
 	if (c > 0 && !(flags & (theme ? G_THEMES : G_COLORS)))
 		return false;
+	// JARFF: UI_GALLERY_STYLE=classic draws the gallery in the Classic style
+	const char *st = getenv("UI_GALLERY_STYLE");
+	char pre[32] = "";
+	if (st != NULL && *st)
+		snprintf(pre, sizeof pre, "style:%s ", st);
 	if (c == 0) {
 		snprintf(name, nlen, "%s", gallery[i].name);
-		snprintf(script, slen, "%s", gallery[i].script);
+		snprintf(script, slen, "%s%s", pre, gallery[i].script);
 	} else {
-		const char *v = theme ? sim_themes[c - gal_ncolors] : gal_colors[c - 1];
+		const char *v = theme ? gal_themes[c - gal_ncolors - 1] : gal_colors[c - 1];
 		snprintf(name, nlen, "%s__%s", gallery[i].name, v);
-		snprintf(script, slen, "%s:%s %s", theme ? "theme" : "color", v, gallery[i].script);
+		snprintf(script, slen, "%s%s:%s %s", pre, theme ? "theme" : "color", v, gallery[i].script);
 	}
 	return true;
 }
@@ -631,7 +674,7 @@ static int run_gallery(const char *dir)
 {
 	char sheets[512];
 	int fails = 0;
-	if (!gallery_colors())
+	if (!gallery_colors() || !gallery_themes())
 		return 2;
 	mkdir(dir, 0755);
 	snprintf(sheets, sizeof sheets, "%s/sheets", dir);
@@ -648,7 +691,7 @@ static int run_gallery(const char *dir)
 static int run_sheets(const char *dir, const char *geom)
 {
 	int fails = 0;
-	if (!gallery_colors())
+	if (!gallery_colors() || !gallery_themes())
 		return 2;
 	mkdir(dir, 0755);
 	if (geom != NULL) {
@@ -666,6 +709,61 @@ static int run_sheets(const char *dir, const char *geom)
 	return fails != 0;
 }
 
+// --catalog: the Settings rows that are codeplug keys, as JSON for the Codeplug Editor
+// (site/static/js/codeplug/menu_catalog.json, tools/menu_catalog.sh)
+void ui_menus_catalog(void (*row)(const char *, const char *, uint8_t, uint8_t, int32_t, int32_t, int32_t, const char *,
+				  uint8_t),
+		      void (*opt)(int16_t, const char *));
+static int cat_rows, cat_opts_left;
+static void cat_str(const char *t)
+{
+	putchar('"');
+	for (; t != NULL && *t; t++) {
+		if (*t == 0x1D)
+			continue;	// a text with shorter alternates (font.h): the first, the full one
+		if (*t == 0x1F)
+			break;
+		if (*t == '"' || *t == '\\')
+			putchar('\\');
+		putchar(*t);
+	}
+	putchar('"');
+}
+static void cat_row(const char *group, const char *label, uint8_t type, uint8_t id, int32_t lo, int32_t hi, int32_t step,
+		    const char *unit, uint8_t n)
+{
+	static const char *const types[] = { "toggle", "list", "number" };
+	printf("%s\n {\"group\": ", cat_rows++ ? "," : "");
+	cat_str(group);
+	printf(", \"label\": ");
+	cat_str(label);
+	printf(", \"type\": \"%s\", \"id\": %u", types[type], id);
+	if (type == 2) {
+		printf(", \"min\": %ld, \"max\": %ld, \"step\": %ld, \"unit\": ", (long)lo, (long)hi, (long)step);
+		cat_str(unit != NULL ? unit : "");
+	}
+	if (n == 0) {
+		printf("}");
+		return;
+	}
+	printf(", \"options\": [");
+	cat_opts_left = n;
+}
+static void cat_opt(int16_t value, const char *name)
+{
+	printf("[%d, ", value);
+	cat_str(name);
+	printf(--cat_opts_left ? "], " : "]]}");
+}
+static int run_catalog(void)
+{
+	sim_reset(&sim_geoms[0], SIM_MAP_K);
+	printf("[");
+	ui_menus_catalog(cat_row, cat_opt);
+	printf("\n]\n");
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	const sim_geom_t *g = &sim_geoms[0];
@@ -681,6 +779,8 @@ int main(int argc, char **argv)
 			return run_sheets(v, i + 2 < argc ? argv[i + 2] : NULL);
 		if (strcmp(a, "--ellipsis") == 0)
 			return run_audit(v);
+		if (strcmp(a, "--catalog") == 0)
+			return run_catalog();
 		if (strcmp(a, "--layout") == 0)
 			return run_layout(v);
 		if (strcmp(a, "--geom") == 0 && v != NULL) {

@@ -14,6 +14,9 @@
 #include <string.h>
 #include "radio/radio_ysf.h"
 #endif
+#if CONFIG_DSTAR
+#include "radio/radio_dstar.h"
+#endif
 
 #ifndef RFOUNDRY_PRESET
 #define RFOUNDRY_PRESET "unknown"
@@ -230,7 +233,7 @@ const char *build_modes_now(void)
 {
 #if CONFIG_YSF
 	// One buffer, rebuilt at each call: its callers copy it into their reply at once
-	static char modes[sizeof("P25,P25_TRUNK,NXDN,YSF,")];
+	static char modes[sizeof("P25,P25_TRUNK,NXDN,YSF,DSTAR,")];
 
 	modes[0] = '\0';
 #if CONFIG_P25
@@ -243,6 +246,10 @@ const char *build_modes_now(void)
 #endif
 	if (radio_ysf_fits())
 		strcat(modes, "YSF,");
+#if CONFIG_DSTAR
+	if (radio_dstar_fits())
+		strcat(modes, "DSTAR,");
+#endif
 	return modes;
 #elif CONFIG_P25 && CONFIG_NXDN
 	bool p25 = radio_p25_fits(), nxdn = radio_nxdn_fits();

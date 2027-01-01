@@ -224,6 +224,7 @@ static void ui_task(void *arg)
 			radio_get_view(&view);
 			radio_view_for_screen(&view);
 		}
+		ui_heard_note(&view);
 		if (radio_view_wakes(&view))
 			radio_active_ms = now;
 		if (ui_app_tick(&view, now))
@@ -232,6 +233,7 @@ static void ui_task(void *arg)
 			radio_active_ms = now;
 		set_backlight(backlight_target(now));
 
+		bool drew = false;
 		if (dirty && have_fb && now - last_draw >= FRAME_MIN_MS && !gfx_held(now) &&
 		    (!input_pending() || now - last_draw >= FRAME_DEFER_MS)) {
 			dirty = false;
@@ -239,10 +241,19 @@ static void ui_task(void *arg)
 			gfx_frame_begin();
 			ui_app_draw();
 			gfx_flush();
+			drew = true;
 		} else if (!have_fb) {
 			dirty = false;
 		}
 		ui_app_status(&status);
+#if CONFIG_SCAN
+		// A zone scan shows its stops while Home is on a lit screen (radio_scan_shown)
+		bool watched = status.depth == 0 && backlight_now != 0 && have_fb && !ui_app_scan_plain();
+		if (drew || !watched)
+			radio_scan_shown(watched, view.zone_pos, hal_millis());
+#else
+		(void)drew;
+#endif
 	}
 }
 

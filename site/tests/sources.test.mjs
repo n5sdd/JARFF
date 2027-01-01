@@ -114,11 +114,13 @@ test("API: direct fails, then the proxy; pages fetched in order; the key never g
 	assert.equal(api.via, "proxy");
 	assert.equal(log[0].headers["X-API-Token"], "secret");	// the one direct try
 	assert.ok(log.slice(1).every((l) => !("X-API-Token" in l.headers)));
-	// direct, corsfix, allorigins for page 1; then allorigins only (no direct try again, the working proxy first)
-	assert.deepEqual(log.map((l) => new URL(l.url).host), ["database.radioid.net", "proxy.corsfix.com", "api.allorigins.win", "api.allorigins.win", "api.allorigins.win"]);
+	// direct, the launcher's relay (JARFF: absent here), corsfix, allorigins for page 1; then allorigins
+	// only (no direct try again, the working proxy first)
+	assert.deepEqual(log.map((l) => new URL(l.url, "http://localhost").host),
+		["database.radioid.net", "localhost", "proxy.corsfix.com", "api.allorigins.win", "api.allorigins.win", "api.allorigins.win"]);
 	// a second fetch of the same region comes from the cache
 	await api.fetch({ country: "United States", state: "Ohio" });
-	assert.equal(log.length, 5);
+	assert.equal(log.length, 6);
 });
 
 test("API: direct requests when RadioID allows them, with the key", async () => {

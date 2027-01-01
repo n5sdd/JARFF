@@ -12,6 +12,9 @@ CONFIG_APRS_IGATE ?= n
 # the single frequency repeater only without them. Web control stays. A build that wants one turns it on and makes room
 # elsewhere, CONFIG_YSF=n or CONFIG_LANG_ES=n (docs/user/23-radios.md)
 CONFIG_SNMP ?= n
+# JARFF: zone and channel sharing over the air (about 16.8 KB) is off on this radio for flash room; the
+# DM-32UV and DB25-D keep it. A build that wants it: CONFIG_ZONE_SHARE=y
+CONFIG_ZONE_SHARE ?= n
 CONFIG_NET_RIGCTL ?= n
 CONFIG_HOTSPOT_SPLIT ?= n
 MAXIMAL_VARS := LTO=1

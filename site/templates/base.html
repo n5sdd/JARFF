@@ -4,40 +4,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title }} · RadioFoundry</title>
+<title>{{ title }} · JARFF by N5SDD</title>
 <meta name="description" content="{{ description }}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="RadioFoundry">
-<meta property="og:title" content="{{ title }} · RadioFoundry">
+<meta property="og:site_name" content="JARFF by N5SDD">
+<meta property="og:title" content="{{ title }} · N5SDD">
 <meta property="og:description" content="{{ description }}">
-<meta property="og:url" content="{{ url }}">
 <meta property="og:locale" content="{{ og_locale }}">
-<meta property="og:image" content="{{ og_image }}">
-<meta property="og:image:width" content="{{ og_width }}">
-<meta property="og:image:height" content="{{ og_height }}">
-<meta property="og:image:alt" content="{{t site.preview_alt}}">
-<meta name="twitter:card" content="summary_large_image">
 <meta name="generator" content="site/build.py {{ git }}">
-{{{ alternates }}}<link rel="icon" href="{{root}}static/img/icon.svg?v={{ assets }}" type="image/svg+xml">
+{{{ alternates }}}<link rel="icon" href="{{root}}static/img/n5sdd-mark.svg?v={{ assets }}" type="image/svg+xml">
 <link rel="icon" href="{{root}}static/img/icon-32.png?v={{ assets }}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{{root}}static/img/apple-touch-icon.png?v={{ assets }}">
 {{{ styles }}}<link rel="stylesheet" href="{{root}}static/css/tokens.css?v={{ assets }}">
 <link rel="stylesheet" href="{{root}}static/css/site.css?v={{ assets }}">
-<script>try{var t=localStorage.getItem("rfoundry-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body class="page-{{ page_class }}" data-root="{{root}}" data-home="{{ home }}" data-gl-more="{{t glossary.more}}">
 <a class="skip" href="#main">{{t nav.skip}}</a>
 <header class="site-header">
 	<div class="wrap header-row">
 		<a class="brand" href="{{ home }}index.html">
-			<img src="{{root}}static/img/icon.svg?v={{ assets }}" alt="" width="28" height="28">
-			<span>Radio<b>Foundry</b></span>
+			<img src="{{root}}static/img/n5sdd-mark.svg?v={{ assets }}" alt="" width="34" height="34">
+			<img class="brand-giraffe" src="{{root}}static/img/giraffe.svg?v={{ assets }}" alt="" width="20" height="34">
+			<span class="brand-text"><span class="brand-call">JARFF</span><span class="brand-sub">by N5SDD</span></span>
 		</a>
 		<button class="nav-toggle" aria-expanded="false" aria-controls="site-nav">{{t nav.menu}}</button>
 		<nav id="site-nav" class="site-nav" aria-label="{{t nav.label}}">{{{ nav }}}</nav>
 		<div class="header-tools">
+			<a class="report-problem" href="https://github.com/n5sdd/JARFF/issues/new/choose" target="_blank" rel="noopener">{{t footer.report}}</a>
 			{{{ languages }}}
-			<button class="theme-toggle" type="button" aria-label="{{t nav.theme}}" title="{{t nav.theme}}">◐</button>
 		</div>
 	</div>
 </header>
@@ -45,22 +39,13 @@
 {{{ content }}}
 </main>
 <footer class="site-footer">
-	<div class="wrap footer-help">
-		<a class="help-card" href="{{ community }}" target="_blank" rel="noopener">
-			<span class="icon icon-facebook help-card-icon" aria-hidden="true"></span>
-			<span><strong>{{t footer.community_title}}</strong><span class="small muted">{{t footer.community_text}}</span></span>
-		</a>
-		<a class="help-card" href="{{ repo }}/issues/new/choose" target="_blank" rel="noopener">
-			<span class="icon icon-github help-card-icon" aria-hidden="true"></span>
-			<span><strong>{{t footer.issues_title}}</strong><span class="small muted">{{t footer.issues_text}}</span></span>
-		</a>
-	</div>
 	{{{ footer }}}
 	<div class="wrap footer-row">
-		<p>{{t footer.license}} · <a href="{{ repo }}">{{t footer.source}}</a> · <a href="{{ community }}" target="_blank" rel="noopener">{{t footer.community}}</a> · <a href="{{ home }}docs/index.html">{{t nav.docs}}</a></p>
-		<p class="build-stamp">{{{ firmware_release }}} · <a href="{{ repo }}/commit/{{ git_full }}">{{ git_stamp }}</a> · <time datetime="{{ built_iso }}">{{ built_at }}</time></p>
+		<p><img class="foot-giraffe" src="{{root}}static/img/giraffe.svg?v={{ assets }}" alt="" width="11" height="18"> <strong>JARFF {{ fork_version }}</strong> (Just Another Radio Foundry Fork) by N5SDD · {{t footer.fork}} RadioFoundry · {{t footer.license}} · <a href="{{ home }}docs/index.html">{{t nav.docs}}</a> · <a href="https://www.facebook.com/groups/2487386668754968" target="_blank" rel="noopener">{{t footer.group}}</a> · <a class="report-problem" href="https://github.com/n5sdd/JARFF/issues/new/choose" target="_blank" rel="noopener">{{t footer.report}}</a></p>
+		<p class="build-stamp">{{{ firmware_release }}} · {{ git_stamp }} · <time datetime="{{ built_iso }}">{{ built_at }}</time></p>
 	</div>
 </footer>
+<a class="to-top" href="#top" hidden aria-label="{{t totop.aria}}" title="{{t totop.aria}}"><span class="to-top-ring" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 5l-7 7h4.5v7h5v-7H19z" fill="currentColor"/></svg></span><span class="to-top-label">{{t totop.label}}</span></a>
 <script type="module" src="{{root}}static/js/site.js?v={{ assets }}"></script>
 {{{ scripts }}}
 </body>

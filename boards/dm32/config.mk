@@ -54,3 +54,6 @@ endif
 MAXIMAL_SKIP := LANG_ZH LANG_DEFAULT_ZH CJK_GLYPHS
 # the RF driver reports a synthesizer without lock (fd6818_lock_lost): the lock watch, with RX_EXT
 BOARD_SYNTH_LOCK := y
+# D-STAR (JARFF v0.4, docs/spec/dstar.md): on here, checked on air through an MMDVM hotspot both ways (v0.5.2). About 16 KB
+# of code and 1.1 KB of RAM; its voice codec runs in the memory the DMR vocoder lends
+CONFIG_DSTAR ?= y

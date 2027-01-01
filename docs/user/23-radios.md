@@ -2,11 +2,13 @@
 
 # Radio Reference
 
-The rest of this manual describes what RadioFoundry does on every radio. This chapter lists what differs from radio to radio:
+The rest of this manual describes what JARFF (a fork of RadioFoundry) does. The DM-32UV, DM-1701 and DB25-D PRO have been tested on real radios; every other radio here has only been tested in simulation. This chapter lists what differs from radio to radio:
 which physical key does each job, the power levels, the battery, the power switch, the display, what a radio lacks,
 and what has been checked on it.
 
 <!-- generated: tools/boards.py docs radios; edit boards/*/board.toml [status] -->
+Choose your radio under **Your radio** at the side of this page to open its chapter.
+
 | Radio | Also sold as | What works |
 |---|---|---|
 | [Baofeng DM-32UV](#baofeng-dm-32uv) |  | FM and DMR voice both ways, CTCSS/DCS, APRS both ways, GPS data, the hotspot and each split duplex half work on air. Open: FM deviation at 12.5 kHz and an outdoor GPS fix. |
@@ -17,7 +19,7 @@ and what has been checked on it.
 | [TYT MD-UV380](#tyt-md-uv380) | TYT MD-UV390, Retevis RT3S, TYT MD-UV390 Plus 10 W | Built on the UV380 family code, with the MD-UV380's keys, display, power tables and GPS. Run on radios by community testers. |
 | [TYT MD-9600](#tyt-md-9600) | Retevis RT90 | One image serves every board revision. On a V1-V3 radio, FM and DMR on both bands, DMR voice and data, text messages, roaming, scan, dual watch, APRS, the hotspot, each split duplex half and the USB network services work on air, with every power level measured on both bands. V4A/V5 boards are detected; on older boards the radio asks for the revision once. Open: V4 boards have not run on a radio, one V4A/V5 report has DMR transmit dropping out (#750), and SFR loses inbound voice frames. |
 | [Radioddity GD-88](#radioddity-gd-88) | Kydera DR-880UV | Analog FM, DMR voice and data, P25 Phase 1+2 and NXDN voice, dual watch on the second receiver, transmit, saved settings and the host link work on the radio. Open: a wattmeter check of the power levels. |
-| [AnyTone AT-D578UV](#anytone-at-d578uv) | AnyTone AT-D578UV PRO, AnyTone AT-D578UV PLUS | FM, DMR voice, text messages and positions, P25 and NXDN voice, dual watch, GPS and the flash stub work on the GD32F303 radios. Open: air band AM on a radio with the KTMicro receiver. The AT32 radios take the d578uva beta build. |
+| [AnyTone AT-D578UV](#anytone-at-d578uv) | AnyTone AT-D578UV PRO, AnyTone AT-D578UV PLUS | FM, DMR voice, text messages and positions, P25 and NXDN voice, dual watch, GPS and the flash stub work on the GD32F303 radios. Open: air band AM on a radio with the KTMicro receiver. The AT32 radios take the separate d578uva build. |
 | [Retevis RT10](#retevis-rt10) |  | Boots from the boot ROM with the host link, stub entry, the watchdog and the crash log. FM receive with CTCSS/DCS decode, FM transmit, DMR transmit and receive with the radio's own codec, P25 (conventional, and trunked transmit) and NXDN at 4800 bit/s on stored channels, and APRS transmit work on the radio. |
 | [Baofeng DM-36](#baofeng-dm-36) | DM36UV, DM36PRO, DM36 PLUS, DM36Ultra, MD36UV, AT36D, GT36D | Boot and debug link verified over the programming cable. Two-way FM and DMR voice checks are pending on this build. |
 <!-- end generated -->
@@ -297,6 +299,13 @@ Each half of the split duplex repeater passes on air with one radio; a real pair
 Host-tested only: IP over DMR to another radio and the services in USB network mode, control station mode, roaming,
 ARS and LRRP.
 
+### In JARFF
+
+- Programmable keys: SK1, SK2, SK3, P1 and P2, on the radio (Settings > Keys) or in the Codeplug Editor's Radio tab.
+- Over-the-air zone and channel sharing is left out of this radio's build to make room in its flash.
+- No air band and no broadcast FM receiver: 136-174 and 400-480 MHz.
+- Power levels 250 mW, 500 mW, 1 W, 2.5 W and 5 W; on FRS, GMRS, MURS and marine channels the radio keys at the highest level within the service's limit.
+
 ## TYT MD-380
 
 Covers the TYT MD-380, the MD-390 and the Retevis RT3. **Fully operational on a UHF radio**: FM, DMR in simplex and through a
@@ -381,6 +390,10 @@ A 160 x 128 color screen, every row visible. The controller type is unconfirmed.
 - Some early VHF radios have a 1 MB memory chip instead of 16 MB. RadioFoundry keeps settings and the codeplug on it
   as on other radios; the DMR ID database is limited to what fits.
 
+### In JARFF
+
+- **Simulation tested only.** [Tester feedback is welcome](https://github.com/n5sdd/JARFF/issues/new/choose).
+
 ## TYT MD-UV380
 
 Covers the TYT MD-UV380, the MD-UV390, the Retevis RT3S and the MD-UV390 Plus 10 W, with or without GPS. **In
@@ -459,6 +472,11 @@ Everything else in the default image stays, including YSF, P25, NXDN and the IP 
   GPS** is on, which takes effect at once.
 - No SNMP, split duplex repeater or rig control over the network in the default image ([MD-UV380 SNMP, split duplex and rig control](#md-uv380-snmp-split-duplex-and-rig-control)).
 - Nothing is checked on a radio yet: treat every function as untested.
+
+### In JARFF
+
+- **Simulation tested only.** [Tester feedback is welcome](https://github.com/n5sdd/JARFF/issues/new/choose).
+- Zone sharing is left out.
 
 ## Baofeng DM-32UV
 
@@ -552,6 +570,12 @@ A 240 x 320 color screen. RadioFoundry uses its full resolution, with smooth (an
 - The signal strength in dBm is uncalibrated: strong signals read high.
 - No vibration alerts: RadioFoundry doesn't drive a vibration motor on it, and **Settings > Sound > Vibrate** isn't in the
   image.
+
+### In JARFF
+
+- Programmable keys: SK1 and SK2, and on the Home screen P1, P2, Up and Down (in the menus those stay arrows; left at Default, Up and Down change channel and P1 and P2 change zone).
+- The only one of the three with the air band (108-136 MHz AM, receive only) and broadcast FM (65-108 MHz, Settings > Talk & listen > FM broadcast, Tools > FM radio).
+- Power levels 500 mW, 1 W, 2.5 W, 5 W and 8 W (9 W on VHF); on FRS, GMRS, MURS and marine channels the radio keys at the highest level within the service's limit.
 
 ## Radioddity DB25-D PRO
 
@@ -705,6 +729,12 @@ If RadioFoundry finds data there it didn't write, it leaves it alone and keeps n
 foreign`). Only the PRO (two BK4819 receiver chips) is supported, not the
 earlier batches.
 
+### In JARFF
+
+- Programmable keys: P1 to P3, TONE and the hand mic's P4 to P7. P1 and P2 are the Quick and context menu keys at Default; set to something else, those menus are on the mic's * and # keys.
+- Its power levels have no measured watts: on FRS, MURS and the 1 W marine channels it keys at its lowest level, which may still be over the service's limit.
+- No air band; its broadcast receiver chip has no driver yet.
+
 ## Baofeng DM-1801 Pro
 
 A handheld for 136-174 and 400-470 MHz with a keypad, direction keys and a 128 x 64 monochrome screen. FM and DMR
@@ -771,6 +801,10 @@ The radio vibrates for messages, call alerts and emergencies (**Settings > Sound
   the radio yet. Broadcast covers 65 to 108 MHz.
 - No audio linking (USRP): its received audio needs about 17.6 KB/s, more than the programming cable's PPP link
   carries (about 11.5 KB/s).
+
+### In JARFF
+
+- **Simulation tested only.** [Tester feedback is welcome](https://github.com/n5sdd/JARFF/issues/new/choose).
 
 ## AnyTone AT-D578UV
 
@@ -891,6 +925,11 @@ A keypad microphone unplugged while the radio is on stops its PTT within 3 secon
 - YSF ([YSF channels](07-channels-zones-vfo.md#ysf-channels)) is built in and uses the same path as NXDN, with the
   DMR chip playing and encoding the speech. It hasn't been tested on this radio yet.
 
+### In JARFF
+
+- **Simulation tested only.** [Tester feedback is welcome](https://github.com/n5sdd/JARFF/issues/new/choose).
+- APRS over FM audio is left out; scan priority and channel memory cover 8 zones; Last heard keeps 8 calls.
+
 ## AnyTone AT-D578UV (AT32)
 
 The AT-D578UV with an AT32F435 or AT32F437 processor (version screen `AT_Ver`). The radio around it is the
@@ -919,6 +958,12 @@ The air band's signal scale and AM squelch aren't calibrated for the WX4818N yet
 
 An AT32 radio can still get its original firmware back: `rfoundry restore-stock FW.CDD --board d578uva`, where the
 `.CDD` is an AT32 build, or the installer's restore task on the AT-D578UV.
+
+### In JARFF
+
+- **Simulation tested only.** [Tester feedback is welcome](https://github.com/n5sdd/JARFF/issues/new/choose).
+- Scan priority and channel memory cover 8 zones; Last heard keeps 8 calls.
+
 ## Retevis RT10
 
 A handheld for 902-928 MHz with a 16-position channel knob, two side keys and no display. FM receive with CTCSS
@@ -963,6 +1008,10 @@ A programming cable can hold the line low by itself. Then the flash starts whene
 - GPS. The radio has no receiver, so DMR position reports and LRRP location replies are off by default in the RT10
   build.
 - The battery scale.
+
+### In JARFF
+
+- **Simulation tested only.** [Tester feedback is welcome](https://github.com/n5sdd/JARFF/issues/new/choose).
 
 ## TYT MD-9600
 
@@ -1039,6 +1088,11 @@ A 128 x 64 monochrome screen.
 - No APRS: the radio doesn't pass its received audio to the decoder yet.
 - No air band or broadcast receiver, and no vibration motor.
 
+### In JARFF
+
+- **Simulation tested only.** [Tester feedback is welcome](https://github.com/n5sdd/JARFF/issues/new/choose).
+- Zone sharing and the diagnostics screen are left out.
+
 ## Radioddity GD-88
 
 A dual band handheld (136-174 and 400-480 MHz) with a 320x240 color display. It has two HR_C7000 chips. The first
@@ -1084,11 +1138,20 @@ Beeps don't follow the volume knob. They play at the level set in **Settings > S
 position except all the way down, which silences them too. Tone volume 1 is quiet, about as loud as volume 6 of 16 on
 the knob, and tone volume 10 is about 20 dB louder. Tone volume 0 turns beeps off.
 
+### In JARFF
+
+- **Simulation tested only.** [Tester feedback is welcome](https://github.com/n5sdd/JARFF/issues/new/choose).
+- Zone sharing is left out; scan priority and channel memory cover 8 zones; Last heard keeps 8 calls.
+
 ## Baofeng DM-36
 
 The channel knob steps through channels. The separate volume/power knob controls speaker volume and switches the handset off. The programming cable connects to the accessory jack. The battery's USB-C socket is for charging.
 
 This port is in bring-up. The board reference gives the flash layout, how to identify the running build, and the checks that still need the handset. [DM-36 board reference](../spec/hardware-dm36.md)
+
+### In JARFF
+
+- **Simulation tested only.** [Tester feedback is welcome](https://github.com/n5sdd/JARFF/issues/new/choose).
 
 ## Planned radios
 

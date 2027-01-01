@@ -2,9 +2,9 @@
 # Copyright (c) 2026 The RadioFoundry Authors
 blank_issues_enabled: false
 contact_links:
+  - name: What this fork changes
+    url: https://github.com/n5sdd/JARFF/blob/main/ABOUT-JARFF.md
+    about: Features by version.
   - name: User manual
-    url: https://github.com/radiofoundry/radiofoundry/tree/main/docs/user
+    url: https://github.com/n5sdd/JARFF/tree/main/docs/user
     about: Installing, first boot, channels, DMR, FM and every setting.
-  - name: Developer docs
-    url: https://github.com/radiofoundry/radiofoundry/tree/main/docs/dev
-    about: Building, architecture, testing and contributing.

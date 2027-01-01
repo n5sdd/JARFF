@@ -17,6 +17,7 @@
 #include <string.h>
 #include "board.h"
 #include "ui_app.h"
+#include "radio/scan.h"
 #include "ui_nav.h"
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
@@ -794,7 +795,13 @@ static void handle_event(const ui_event_t *ev)
 		break;
 #endif
 	case UI_EV_SAVE_FAILED: {
-		ui_toast(ev->why != TR_NONE ? tr(ev->why) : TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
+		// JARFF: another firmware's codeplug can't be written on the radio (codeplug_foreign):
+		// say what fixes it, not "try again"
+		if (!ui_svc_codeplug_writable())
+			ui_toast(TR(TOAST_CP_WRITE_FIRST, TEXT_ALT_OPEN "Write a codeplug from the CPS first"
+				TEXT_ALT_NEXT "Write a codeplug first" TEXT_ALT_CLOSE));
+		else
+			ui_toast(ev->why != TR_NONE ? tr(ev->why) : TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
 		ui_menus_save_failed();
 		break;
 	}
@@ -1355,6 +1362,8 @@ bool ui_home_key(const input_event_t *ev)
 		return false;
 	}
 }
+
+bool ui_app_scan_plain(void) { return ui_st.scan_plain; }
 
 void ui_home_draw(void)
 {
@@ -2124,7 +2133,7 @@ void ui_app_init(void)
 	static const uint8_t ui_ids[] = { UI_SET_HINTS, UI_SET_LARGE_TEXT, UI_SET_AUTO_LOCK_S, UI_SET_BRIGHTNESS,
 					  UI_SET_ALIAS_SHOW, UI_SET_PTT_LOCKED, UI_SET_HEAR_ALL_DEFAULT, UI_SET_MESSAGE_TONE,
 					  UI_SET_UPDOWN_HOME, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
-					  UI_SET_STRIP, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
+					  UI_SET_STRIP, UI_SET_STYLE, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
 					  UI_SET_KNOB_WHEN_LOCKED,
 #if CONFIG_DUAL_WATCH
 					  UI_SET_DUAL_TALK_BACK,
@@ -2225,6 +2234,9 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		break;
 	case UI_SET_STRIP:
 		ui_strip_set(v != 0);
+		break;
+	case UI_SET_STYLE:
+		ui_style_set((uint8_t)v);
 		break;
 	case UI_SET_LANGUAGE:
 		if (!lang_set(lang_find(v)))
@@ -2462,6 +2474,11 @@ void ui_app_key(const input_event_t *ev)
 			ui_rooms_open();
 			return;
 #endif
+#if CONFIG_BCAST_FM && CONFIG_VFO
+		case ACT_FM_RADIO:
+			ui_fm_radio_key();
+			return;
+#endif
 #if CONFIG_DMR
 		case ACT_TALK_LABEL:
 			// Saved like Settings > Display > Talkgroup name first, so the choice survives a power cycle
@@ -2471,6 +2488,35 @@ void ui_app_key(const input_event_t *ev)
 				TR(HOME_TOAST_TG_NUMBER_FIRST, "Talkgroup number first"));
 			return;
 #endif
+		case ACT_CH_UP:
+		case ACT_CH_DOWN: {
+			// A side key's channel up / down: as Home's arrows step the channel, on any screen (v0.5)
+			int dir = ev->action == ACT_CH_UP ? 1 : -1;
+			if (view->vfo)
+				radio_req_vfo_step(dir);
+			else
+				radio_req_channel_step(dir);
+			return;
+		}
+		case ACT_VOL_UP:
+		case ACT_VOL_DOWN: {
+			// A step of the volume with its bar on screen (the volume editor, which closes after a pause); a knob
+			// radio's volume is its knob's
+			if (!(ui_svc_features() & UI_FEAT_VOLUME)) {
+				ui_toast(TR(HOME_TOAST_VOLUME_USE_KNOB, "Volume: use the knob"));
+				return;
+			}
+			int v = ui_st.volume + (ev->action == ACT_VOL_UP ? 1 : -1);
+			v = v < 0 ? 0 : v > RADIO_VOLUME_MAX ? RADIO_VOLUME_MAX : v;
+			if (v != ui_st.volume) {
+				ui_st.volume = (uint8_t)v;
+				ui_svc_setting_set(UI_SET_VOLUME, v);
+			}
+			if (stack[sp].scr != SCR_VOLUME)
+				ui_push(SCR_VOLUME, 0);
+			last_key_ms = now;
+			return;
+		}
 		case ACT_VOLUME:
 			if (!(ui_svc_features() & UI_FEAT_VOLUME))
 				ui_toast(TR(HOME_TOAST_VOLUME_USE_KNOB, "Volume: use the knob"));
@@ -2709,6 +2755,31 @@ void ui_app_set_view(const radio_view_t *v)
 #endif
 }
 
+static uint32_t style_checked_ms;
+
+#if CONFIG_SCAN
+// Scan screen set to the word alone: shown while the scan looks, the channel while it stops on a signal. A short wait
+// after a stop, so a priority lookback during a call doesn't flash the word. True when the screen changes. noinline:
+// inlined, its locals add to ui_app_tick's frame, in ui_task's deepest path
+static bool __attribute__((noinline)) scan_plain_tick(const radio_view_t *v, bool scanning, uint32_t now_ms)
+{
+	static uint32_t stopped_ms;
+	static bool stopped;
+	if (!scanning) {
+		stopped = false;
+	} else if (v->scan_phase != SCAN_PH_LISTEN && v->scan_phase != SCAN_PH_PROBE) {
+		stopped = true;
+		stopped_ms = now_ms;
+	} else if (stopped && now_ms - stopped_ms >= 400u) {
+		stopped = false;
+	}
+	bool plain = scanning && !stopped && ui_svc_setting_get(UI_SET_SCAN_SCREEN) == UI_SCAN_SCREEN_PLAIN;
+	bool changed = plain != ui_st.scan_plain;
+	ui_st.scan_plain = plain;
+	return changed;
+}
+#endif
+
 // noinline: LTO inlines it into ui_task or not by how the build's partitions fall, and inlined, its frame (the
 // events' banner text and buffers) sits under every key path as well
 __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
@@ -2721,6 +2792,19 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 	knob_tick(v);
 	ui_svc_poll();
 	ui_svc_keys_poll();
+	ui_svc_bcast_poll();
+	ui_svc_menu_keys_poll();
+	// JARFF: the screen style and theme the radio draws follow the stored settings. A start-up
+	// that drew before they were in (a field test: the Classic Home showed only once the style was set again), or a
+	// write that changed them under the menu, is put right within the second
+	if (now_ms - style_checked_ms >= 1000u) {
+		style_checked_ms = now_ms;
+		int32_t st = ui_svc_setting_get(UI_SET_STYLE), th = ui_svc_setting_get(UI_SET_THEME);
+		if ((st == UI_STYLE_CLASSIC) != ui_style_classic() && st >= 0 && st < UI_STYLE_COUNT)
+			ui_style_set((uint8_t)st);
+		if (th >= 0 && th < UI_THEME_COUNT && (uint8_t)th != ui_theme_get())
+			ui_theme_set((uint8_t)th);
+	}
 #if CONFIG_ZONE_EDIT
 	ui_svc_zone_poll();
 #endif
@@ -2893,6 +2977,10 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		ui_st.scanning = scanning;
 		dirty = true;
 	}
+#if CONFIG_SCAN
+	if (scan_plain_tick(v, scanning, now_ms))
+		dirty = true;
+#endif
 #if CONFIG_DMR_ROAMING
 	// An automatic move to another site (dmr-roaming.md 6.2)
 	if (roams_known && v->roam.roams != roams_seen && v->roam.state != RROAM_STATE_SEARCH) {

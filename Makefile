@@ -169,6 +169,9 @@ endif
 ifeq ($(CONFIG_YSF),y)
 CORE_DIRS += core/ysf
 endif
+ifeq ($(CONFIG_DSTAR),y)
+CORE_DIRS += core/dstar
+endif
 ifeq ($(CONFIG_MBE),y)
 CORE_DIRS += core/mbe
 endif
@@ -365,6 +368,10 @@ RFOUNDRY_GIT_REPO := $(word 2,$(RFOUNDRY_SOURCE_INFO))
 $(if $(RFOUNDRY_GIT_SOURCE),,$(error tools/build_source.py failed (above)))
 # RFOUNDRY_BOARD_ID: the board's id (boards/<id>), for platform code that names things after the board (the HR_C7000 codec
 # host's profile ids, "<id>-<stock tag>"); core/ never uses it
+# JARFF: the SCT3258 boot block's license asks for its acknowledgment where third-party software is credited
+ifneq ($(filter drivers/modem/sct,$(BOARD_DIRS)),)
+MCU_DEFS += -DABOUT_SCT_ACK=1
+endif
 DEFS := $(MCU_DEFS) $(FEATURE_DEFS) $(BOARD_VALUE_DEFS) -DRFOUNDRY_BOARD_ID=\"$(BOARD)\"
 # BOARD_T_NAME (board.mk): board_t .name for boards that build one board_t between them (part_of), so each reports its
 # own name over the debug link; the registry reads it from board.mk (tools/boards.py). No spaces: the flags pass through
@@ -470,7 +477,7 @@ ABOUT_MORE :=
 ifeq ($(CONFIG_MBE),y)
 ABOUT_MORE += core/mbe/THIRD_PARTY
 endif
-$(shell python3 tools/gen_about.py AUTHORS platform/$(PLATFORM)/THIRD_PARTY $(BUILD)/gen/rfoundry_about.h $(ABOUT_MORE) | grep -q changed \
+$(shell python3 tools/gen_about.py MAINTAINERS platform/$(PLATFORM)/THIRD_PARTY $(BUILD)/gen/rfoundry_about.h $(ABOUT_MORE) | grep -q changed \
 	&& rm -f $(ABOUT_OBJ))
 # The text keys every file that includes i18n.h needs (tools/i18n.py, tr_keys.h, rewritten only when a key changed:
 # the dependency files rebuild those). A failure stops the build: the old keys would compile without a word. The

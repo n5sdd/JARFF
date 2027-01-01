@@ -55,11 +55,11 @@ pre code { background: none; padding: 0; }
 .site-header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
 .header-row { display: flex; align-items: center; gap: var(--space-5); min-height: 52px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: var(--space-2); color: var(--text); text-decoration: none; font-size: 1.1rem; font-weight: 500; }
-.brand b { color: var(--accent); font-weight: 700; }
+.brand b { color: var(--accent-ink, var(--accent)); font-weight: 700; }
 .site-nav { display: flex; gap: var(--space-1); flex: 1; }
 .site-nav a { color: var(--text); text-decoration: none; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); font-weight: 500; }
 .site-nav a:hover { background: var(--surface-2); }
-.site-nav a[aria-current] { background: var(--accent-soft); color: var(--accent); }
+.site-nav a[aria-current] { background: var(--accent-soft); color: var(--accent-ink, var(--accent)); }
 .header-tools { display: flex; align-items: center; gap: var(--space-3); }
 /* the language menu: the page's code, the languages under it */
 .lang-switch { position: relative; }
@@ -107,7 +107,7 @@ pre code { background: none; padding: 0; }
 .help-card:hover { border-color: var(--accent); transform: translateY(-1px); }
 .help-card strong { display: block; }
 .help-card .small { display: block; margin-top: 2px; }
-.help-card-icon { width: 2rem; height: 2rem; color: var(--accent); }
+.help-card-icon { width: 2rem; height: 2rem; color: var(--accent-ink, var(--accent)); }
 .footer-row { display: flex; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
 .footer-row p { margin: 0; }
 .build-stamp { flex: 1 1 auto; text-align: end; align-self: flex-end; font-size: var(--text-xs); color: var(--faint); font-family: var(--font-mono); }
@@ -176,7 +176,7 @@ details.notice > summary { font-weight: 600; }
 .facts b { color: var(--text); font-size: 1.3rem; }
 .feature-rows { margin: var(--space-4) 0 0; border-top: 1px solid var(--border); }
 .feature-rows > div { display: grid; grid-template-columns: 5.5rem 1fr; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
-.feature-rows dt { font-weight: 700; color: var(--accent); }
+.feature-rows dt { font-weight: 700; color: var(--accent-ink, var(--accent)); }
 .feature-rows dd { margin: 0; font-size: var(--text-sm); }
 .features-all { margin: var(--space-3) 0 0; font-weight: 600; }
 @media (max-width: 560px) { .feature-rows > div { grid-template-columns: 1fr; gap: var(--space-1); } }
@@ -292,9 +292,12 @@ details p { margin: var(--space-2) 0 0; font-weight: 400; }
 /* docs */
 .doc-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr) 200px; gap: var(--space-6); padding-top: var(--space-5); }
 .doc-side, .doc-toc { position: sticky; top: 80px; align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; font-size: var(--text-sm); }
+.docs-radio { display: grid; gap: 4px; margin: 0 0 var(--space-3); font-weight: 600; }
+.docs-radio select { font: inherit; font-weight: 400; width: 100%; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.doc-body [hidden], .doc-side li[hidden], .doc-toc li[hidden] { display: none !important; }
 .doc-side ul, .doc-toc ul { list-style: none; padding: 0; margin: 0; }
 .doc-side li a, .doc-toc li a { display: block; padding: 0.25rem 0.5rem; border-radius: 5px; text-decoration: none; color: var(--muted); }
-.doc-side li a[aria-current] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.doc-side li a[aria-current] { background: var(--accent-soft); color: var(--accent-ink, var(--accent)); font-weight: 600; }
 .doc-toc li.l3 a { padding-left: 1.25rem; }
 @media (max-width: 1100px) { .doc-layout { grid-template-columns: 220px minmax(0, 1fr); } .doc-toc { display: none; } }
 @media (max-width: 760px) { .doc-layout { grid-template-columns: 1fr; } .doc-side { position: static; max-height: none; } }
@@ -375,7 +378,7 @@ details p { margin: var(--space-2) 0 0; font-weight: 400; }
 	font: italic 700 0.75rem/1 Georgia, serif; padding: 0; cursor: pointer; display: inline-grid; place-items: center;
 	margin-left: 0.4em; vertical-align: 0.1em;
 }
-.toggle .info:hover, .toggle .info[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.toggle .info:hover, .toggle .info[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-ink, var(--accent)); }
 .toggle .tip {
 	position: absolute; z-index: 4; top: 100%; left: 0; width: min(30rem, 90vw); margin-top: var(--space-1);
 	background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow);
@@ -420,7 +423,7 @@ details p { margin: var(--space-2) 0 0; font-weight: 400; }
 .progress-wait { display: block; }
 .log { background: var(--code-bg); border-radius: var(--radius-sm); padding: var(--space-3); font-family: var(--font-mono); font-size: 0.8rem; max-height: 260px; overflow-y: auto; white-space: pre-wrap; margin: 0; }
 .plan td, .plan th { font-family: var(--font-mono); font-size: 0.8rem; white-space: nowrap; }
-.plan .write { color: var(--accent); font-weight: 700; }
+.plan .write { color: var(--accent-ink, var(--accent)); font-weight: 700; }
 .plan .keep { color: var(--ok); }
 .file-pick { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin: var(--space-3) 0; }
 .panel h3 { margin: var(--space-4) 0 var(--space-2); }
@@ -433,7 +436,7 @@ details p { margin: var(--space-2) 0 0; font-weight: 400; }
 	transform: rotate(-45deg); transition: transform 0.15s ease; flex: none; margin-right: 0.15em;
 }
 .feature-group[open] > summary .group-name::before { transform: rotate(45deg); }
-.feature-group > summary:hover .group-name { color: var(--accent); }
+.feature-group > summary:hover .group-name { color: var(--accent-ink, var(--accent)); }
 @media (prefers-reduced-motion: reduce) { .feature-group > summary .group-name::before { transition: none; } }
 
 /* flasher: the radio's own picture beside update mode steps, with its screen and LED (radiotop.js); the HR_C7000
@@ -487,7 +490,7 @@ details p { margin: var(--space-2) 0 0; font-weight: 400; }
 .c7-checks { list-style: none; padding: 0; margin: 0 0 var(--space-4); display: grid; gap: var(--space-3); }
 .c7-checks li { display: grid; grid-template-columns: 1.8rem 1fr; gap: var(--space-2); align-items: start; }
 .c7-checks li::before { content: "·"; color: var(--muted); font-size: 1.4em; line-height: 1; font-weight: 700; text-align: center; }
-.c7-checks li[data-state="run"]::before { content: "▸"; font-size: 1.1em; color: var(--accent); animation: rt-pulse 1s infinite; }
+.c7-checks li[data-state="run"]::before { content: "▸"; font-size: 1.1em; color: var(--accent-ink, var(--accent)); animation: rt-pulse 1s infinite; }
 .c7-checks li[data-state="ok"]::before { content: "✓"; font-size: 1em; color: var(--ok); }
 .c7-checks li[data-state="bad"]::before { content: "!"; font-size: 1em; color: var(--bad); }
 .c7-checks li[data-state="skip"]::before { content: "–"; font-size: 1em; color: var(--muted); }
@@ -556,7 +559,7 @@ dialog.beta-notice .confirm-actions { position: sticky; bottom: calc(-1 * var(--
 /* the manual install kit (static/js/flasher/manual.js): the panel in place of a step, the line under a failure */
 .kit-list { list-style: none; padding: 0; margin: var(--space-3) 0; display: grid; gap: var(--space-2); }
 .kit-list li { position: relative; padding-left: 1.5em; }
-.kit-list li::before { content: "▸"; position: absolute; left: 0.25em; color: var(--accent); }
+.kit-list li::before { content: "▸"; position: absolute; left: 0.25em; color: var(--accent-ink, var(--accent)); }
 .kit-list .file-pick { margin: var(--space-2) 0 0; }
 .kit-line { margin-top: var(--space-3); }
 .kit-line p { margin: 0; }
@@ -590,7 +593,7 @@ dialog.beta-notice .confirm-actions { position: sticky; bottom: calc(-1 * var(--
 .ed-filter { font: inherit; padding: var(--space-1) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm);
 	background: var(--surface); color: var(--text); width: min(100%, 18rem); }
 .ed-err { color: var(--bad); }
-.grid-wrap { overflow: auto; max-height: calc(100vh - 16rem); min-height: 12rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.grid-wrap { overflow: auto; max-height: calc(100vh - 20rem); min-height: 12rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
 table.grid { font-size: var(--text-sm); }
 table.grid th, table.grid td { padding: var(--space-1) var(--space-2); white-space: nowrap; vertical-align: middle; }
 table.grid thead th { position: sticky; top: 0; z-index: 1; padding: 0; }
@@ -619,7 +622,7 @@ table.grid tr.selected td { background: var(--accent-soft); }
 .rid-step { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-3); }
 .rid-step h3 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: var(--space-2); }
 .rid-step h4 { margin: 0; font-size: var(--text-sm); }
-.rid-n { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: var(--text-sm); }
+.rid-n { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink, var(--accent)); font-size: var(--text-sm); }
 .rid-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
 .rid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--space-3); align-items: end; }
 .rid-field { display: grid; gap: var(--space-1); }
@@ -638,6 +641,10 @@ table.grid tr.selected td { background: var(--accent-soft); }
 .rid-summary { margin: 0; }
 .rid-help { margin: 0; }
 .rid-summary.bad { color: var(--bad); }
+.grid-pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; }
+.grid-pager:empty { display: none; }
+.grid-pager .grid-page { min-width: 12em; text-align: center; font-variant-numeric: tabular-nums; }
+.grid-pager .grid-size { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-2); }
 .grid-empty { text-align: center; padding: var(--space-5); }
 .badge-bad { background: var(--bad-soft); color: var(--bad); }
 dialog.editor-dialog { max-width: 52rem; max-height: calc(100vh - 4rem); overflow: auto; padding: var(--space-4); }
@@ -775,3 +782,183 @@ abbr.gl:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; bo
 /* Practice mode: the simulated radio's screen and the user's hands (app.js simRadioPanel) */
 .sim-radio { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: 0 0 var(--space-3); }
 .sim-radio .btn { padding: 0.25em 0.75em; font-size: 0.9em; }
+
+
+/* JARFF: the Radio tab's menu settings and programmable keys (editor/app.js menuSettingsPart) */
+.menu-keys select, .menu-group select, .menu-group input[type="number"], .editor-dialog input[type="password"] {
+	font: inherit; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+	background: var(--surface); color: var(--text); }
+.menu-keys { border-collapse: collapse; width: 100%; max-width: 44rem; margin-bottom: var(--space-4); }
+.menu-keys th, .menu-keys td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+.menu-keys select { width: 100%; }
+.menu-group { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin: 0 0 var(--space-2);
+	padding: var(--space-2) var(--space-3) var(--space-3); max-width: none; font-size: var(--text-sm); }
+/* The editor's buttons and tabs stay under the header while the content scrolls, so no "Top" button there */
+.ed-top { position: sticky; top: var(--ed-top, 0px); z-index: 4; background: var(--bg); padding-top: var(--space-2); }
+.page-codeplug .to-top { display: none; }
+@media (max-width: 720px), (max-height: 520px) { .ed-top { position: static; } }
+.menu-group .form-row select { width: 100%; }
+/* Radio Menu: the categories side by side, all in view and never moving; the open one's settings show below them, in
+   columns. Kept compact, so a whole category fits a laptop's screen */
+.menu-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.menu-head h3 { margin: 0; }
+.menu-head label { font-size: var(--text-sm); font-weight: 600; margin-left: auto; }
+.menu-head label[for="m-voice"] { margin-left: var(--space-2); }
+.menu-head select { font: inherit; padding: 2px var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.menu-help { margin: var(--space-1) 0 var(--space-2); max-width: none; line-height: 1.35; }
+.menu-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); gap: 6px; margin-bottom: var(--space-2); }
+.menu-cat { font: inherit; font-size: var(--text-sm); text-align: left; white-space: nowrap; cursor: pointer; padding: 4px var(--space-2);
+	border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.menu-cat::before { content: "\25B8"; display: inline-block; width: 1.1em; }
+.menu-cat[aria-expanded="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+.menu-cat[aria-expanded="true"]::before { content: "\25BE"; }
+.menu-group[hidden] { display: none; }
+.menu-group h4 { margin: 0 0 var(--space-1); }
+.menu-group .form-grid { grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 6px var(--space-3); }
+.menu-group .form-row { gap: 1px; align-content: start; }
+.menu-group .form-row label { line-height: 1.25; }
+.menu-group select, .menu-group input[type="number"] { padding-top: 1px; padding-bottom: 1px; }
+.rr-results { max-height: 18rem; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-3); margin: var(--space-2) 0; }
+.rr-results:empty { display: none; }
+
+/* JARFF brand (templates/base.html): the tower, the small giraffe, the name over "by N5SDD" */
+.brand .brand-giraffe { margin-right: -0.25rem; }
+.foot-giraffe { vertical-align: -0.25em; }
+.brand .brand-text { display: inline-flex; flex-direction: column; line-height: 1.05; }
+.brand .brand-call { font-weight: 800; font-size: 1.25rem; letter-spacing: 0.06em; color: #ffffff; }
+.brand .brand-sub { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink, var(--muted)); }
+
+/* A field with a button beside it (the call sign's Check license, RadioReference's Look up): side by side, not stretched */
+.form-inline { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.form-inline > label:first-child { flex-basis: 100%; }
+.form-inline > button { width: auto; flex: 0 0 auto; }
+
+/* RadioFoundry's links in the footer (templates/base.html) */
+.footer-rf { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; font-size: var(--text-sm); color: var(--muted); }
+.footer-rf a { display: inline-flex; align-items: center; gap: 0.35em; }
+.footer-rf .icon { width: 1.1em; height: 1.1em; }
+.docs-devs { grid-column: 1 / -1; margin-top: var(--space-6); font-size: var(--text-lg); color: var(--muted); }
+
+/* RadioReference agencies: an agency a line, its arrow and box together; its sub-agencies in columns below */
+.rr-tree { max-height: 24rem; }
+.rr-tree .rr-cat { margin: 0; padding: 1px 0; }
+.rr-tree .rr-cat > summary { display: flex; align-items: center; gap: 0.4em; cursor: pointer; list-style: none; padding: 2px 0; }
+.rr-tree .rr-cat > summary::-webkit-details-marker { display: none; }
+.rr-tree .rr-cat > summary::before { content: "▸"; width: 1em; flex: none; color: var(--muted); transition: transform 0.12s; }
+.rr-tree .rr-cat[open] > summary::before { transform: rotate(90deg); }
+.rr-tree .rr-cat > summary input { margin: 0; }
+.rr-tree .rr-cat-one { padding: 2px 0 2px 1.4em; }
+.rr-tree .rr-cat-one label.check { display: inline-flex; align-items: center; gap: 0.4em; }
+.rr-tree .rr-subs { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0 var(--space-3); padding: 0 0 var(--space-1) 2.6em; }
+.rr-tree .rr-sub { display: flex; align-items: center; gap: 0.4em; padding: 1px 0; }
+.rr-tree .rr-sys { padding: 2px 0; }
+/* The RadioReference download buttons (Channels and Systems tabs): the same red, so they are found */
+.btn.btn-rr { color: var(--accent-ink, var(--accent)); border-color: var(--accent); }
+.btn.btn-rr:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* The administrator code box: nothing shows as it is typed, no dots and no moving cursor (app.js) */
+.admin-code { width: 12em; color: transparent !important; caret-color: transparent; text-shadow: none; letter-spacing: 0;
+	-webkit-text-fill-color: transparent; }
+.admin-code::selection { background: transparent; }
+/* A trunked system's line: its name and the red button that opens its talkgroups; the last one opened marked */
+.rr-sys { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4em 0.6em; padding: 4px 6px; border-radius: 6px; }
+.rr-sys .rr-open { font-weight: 600; }
+.rr-sys.rr-last { background: color-mix(in srgb, var(--accent) 14%, transparent); outline: 1px solid var(--accent); }
+
+/* Radio tab: the startup picture (JARFF) */
+.boot-pick { display: flex; flex-wrap: wrap; gap: var(--space-4, 1rem); align-items: flex-start; }
+.boot-controls { flex: 1 1 18rem; min-width: 16rem; display: grid; gap: 0.5rem; align-content: start; }
+.boot-controls .field { display: grid; gap: 0.2rem; max-width: 26rem; }
+.boot-controls .field select { width: 100%; }
+.boot-figure { margin: 0; flex: 0 0 auto; }
+.boot-preview { display: block; border: 6px solid #222; border-radius: 6px; background: #000; image-rendering: pixelated; max-width: 100%; }
+
+/* Programmable Keys tab (v0.4): a card a key, its choices as tiles grouped by kind */
+.key-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 34rem), 1fr)); gap: var(--space-4); margin-top: var(--space-3); }
+.key-card { border: 1px solid var(--border); border-radius: 10px; padding: var(--space-3) var(--space-4); background: var(--surface, transparent); }
+.key-card-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-2); }
+.key-card-head > :last-child { margin-left: auto; }
+.key-cap { display: inline-block; min-width: 3.2em; text-align: center; font-weight: 700; padding: 0.25em 0.7em; border: 2px solid var(--border);
+	border-bottom-width: 4px; border-radius: 8px; }
+.key-action { padding: var(--space-2) 0; border-top: 1px dashed var(--border); }
+.key-action-head { display: flex; gap: var(--space-2); align-items: baseline; margin-bottom: var(--space-1); }
+.key-current { color: var(--accent-ink, var(--accent)); font-weight: 600; }
+.key-kind { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--space-2); align-items: start; margin: 0.25em 0; }
+.key-kind-name { padding-top: 0.35em; }
+.key-tiles { display: flex; flex-wrap: wrap; gap: 0.35em; }
+.key-tile { font: inherit; font-size: 0.9em; padding: 0.3em 0.7em; border: 1px solid var(--border); border-radius: 999px; background: transparent;
+	color: inherit; cursor: pointer; }
+.key-tile:hover { border-color: var(--accent, currentColor); }
+.key-tile.on { background: var(--accent, #2563eb); border-color: var(--accent, #2563eb); color: var(--accent-text, #fff); }
+.key-tile:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 2px; }
+@media (max-width: 560px) { .key-kind { grid-template-columns: 1fr; } }
+.key-toolbar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin: var(--space-2) 0; }
+.key-toolbar select { width: auto; min-width: 16rem; }
+/* RadioReference channel picker (v0.4) */
+.rr-pick-dialog { width: min(52rem, 95vw); }
+.rr-freqs { max-height: 55vh; overflow: auto; }
+.rr-freq-cat { margin: var(--space-2) 0 var(--space-3); }
+.rr-freq-cat-head { display: block; padding: 0.2em 0; border-bottom: 1px solid var(--border); }
+.rr-freq { display: block; padding: 0.15em 0 0.15em 1.6em; }
+.rr-freq-mhz { font-variant-numeric: tabular-nums; display: inline-block; min-width: 6.5em; }
+.rr-pick-bar { gap: var(--space-2); flex-wrap: wrap; }
+/* RadioReference channel picker as a table, agencies and groups opening with an arrow (v0.4.2) */
+.rr-pick-dialog { width: min(72rem, 97vw); }
+.rr-tree-head { display: flex; align-items: center; gap: 0.35em; padding: 0.25em 0; border-bottom: 1px solid var(--border); }
+.rr-tree-sub { margin-left: 1.6em; }
+.rr-tree-arrow { font: inherit; width: 1.6em; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0; }
+.rr-freq-table { width: 100%; border-collapse: collapse; font-size: 0.9em; margin: 0.3em 0 0.6em 1.6em; width: calc(100% - 1.6em); }
+.rr-freq-table th { text-align: left; font-weight: 600; padding: 0.3em 0.5em; border-bottom: 2px solid var(--border); white-space: nowrap; }
+.rr-freq-table td { padding: 0.25em 0.5em; border-bottom: 1px solid var(--border); vertical-align: top; }
+.rr-freq-table tbody tr { cursor: pointer; }
+.rr-freq-table tbody tr:nth-child(even) { background: color-mix(in srgb, currentColor 4%, transparent); }
+.rr-freq-table tbody tr.on { background: color-mix(in srgb, var(--accent, #2563eb) 18%, transparent); }
+.editor-dialog.rr-pick-dialog, dialog.rr-pick-dialog { width: min(72rem, 97vw); max-width: 97vw; }
+.rr-freq-table { table-layout: fixed; }
+.rr-freq-table th:nth-child(1) { width: 2.2em; } .rr-freq-table th:nth-child(2) { width: 7.5em; }
+.rr-freq-table th:nth-child(3) { width: 6.5em; } .rr-freq-table th:nth-child(4) { width: 3.8em; }
+.rr-freq-table th:nth-child(5) { width: 6.5em; } .rr-freq-table th:nth-child(6) { width: 9em; }
+.rr-freq-table th:nth-child(8) { width: 4.5em; } .rr-freq-table th:nth-child(9) { width: 8.5em; }
+.rr-freq-table td { overflow-wrap: anywhere; }
+/* A sub-agency's channels opened where it is ticked (v0.4.3): it takes the whole width of the list while open */
+.rr-tree .rr-cat:has(.rr-inline:not([hidden])), .rr-subs .rr-sub:has(.rr-inline:not([hidden])) { grid-column: 1 / -1; }
+.rr-sub-line { display: flex; align-items: center; gap: 0.15em; }
+.rr-inline { margin: 0.25em 0 0.75em; }
+.rr-inline .rr-freq-table { margin-left: 1.6em; }
+.rr-tree { max-height: 60vh; }
+.rr-tree .rr-cat-one { padding-left: 0; }
+.rr-tree .rr-subs { padding-left: 1.4em; }
+dialog.rr-dl-dialog, .editor-dialog.rr-dl-dialog { width: min(76rem, 97vw); max-width: 97vw; }
+.rr-inline { overflow-x: auto; }
+.rr-inline .rr-freq-table { table-layout: auto; min-width: 52rem; width: calc(100% - 1.6em); }
+.rr-inline .rr-freq-table td { overflow-wrap: normal; }
+.rr-inline .rr-freq-table td:nth-child(7) { min-width: 14rem; }
+.rr-inline .rr-freq-table th, .rr-inline .rr-freq-table td:not(:nth-child(7)) { white-space: nowrap; }
+.rr-tree .rr-subs .rr-sub, .rr-tree div.rr-sub { display: block; padding: 0; }
+.boot-sub { margin-left: 1.6em; }
+
+/* The "Top" button (v0.5): a pill at the bottom right with a ring that fills as the page scrolls */
+.to-top { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 40;
+	display: inline-flex; align-items: center; gap: .5rem; padding: .3rem .85rem .3rem .3rem; border-radius: 999px;
+	background: var(--surface); color: var(--text); border: 1px solid var(--border); text-decoration: none; font-weight: 700;
+	font-size: .9rem; letter-spacing: .02em; box-shadow: 0 6px 18px rgb(0 0 0 / .18); transition: transform .18s, border-color .18s, box-shadow .18s;
+	animation: to-top-in .22s ease-out; }
+.to-top[hidden] { display: none; }
+.to-top:hover, .to-top:focus-visible { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 10px 24px rgb(0 0 0 / .24); }
+.to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.to-top-ring { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: var(--accent-ink, var(--accent));
+	background: radial-gradient(circle closest-side, var(--surface) 78%, transparent 80%),
+		conic-gradient(var(--accent) var(--to-top-fill, 0deg), var(--surface-2) 0); }
+.to-top:hover .to-top-ring svg { animation: to-top-hop .5s ease-in-out; }
+.to-top.at-bottom { border-color: var(--accent); }
+.to-top.at-bottom .to-top-ring { color: var(--surface); background: var(--accent); }
+@keyframes to-top-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes to-top-hop { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .to-top, .to-top:hover .to-top-ring svg { animation: none; transition: none; } }
+@media print { .to-top { display: none !important; } }
+
+/* JARFF: a radio this fork has not run on */
+.sim-only { color: var(--warn, #b26a00); font-weight: 600; }
+
+/* JARFF: the giraffe under a finished install */
+.jarff-done { height: 2.5rem; margin: 0; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 90 150%22%3E%3Cpath d=%22M46 62V142%22 stroke=%22%23F2B632%22 stroke-width=%2222%22 stroke-linecap=%22round%22 fill=%22none%22/%3E%3Cg fill=%22%238A4B12%22%3E%3Ccircle cx=%2241%22 cy=%2280%22 r=%226%22/%3E%3Ccircle cx=%2252%22 cy=%2298%22 r=%226%22/%3E%3Ccircle cx=%2241%22 cy=%22116%22 r=%226%22/%3E%3Ccircle cx=%2251%22 cy=%22134%22 r=%225%22/%3E%3C/g%3E%3Cpath d=%22M44 34L40 10M60 34L66 11%22 stroke=%22%23F2B632%22 stroke-width=%227%22 stroke-linecap=%22round%22 fill=%22none%22/%3E%3Ccircle cx=%2240%22 cy=%229%22 r=%226.5%22 fill=%22%238A4B12%22/%3E%3Ccircle cx=%2266%22 cy=%2210%22 r=%226.5%22 fill=%22%238A4B12%22/%3E%3Cellipse cx=%2270%22 cy=%2242%22 rx=%2219%22 ry=%229%22 transform=%22rotate%28-28 70 42%29%22 fill=%22%23F2B632%22/%3E%3Cellipse cx=%2250%22 cy=%2250%22 rx=%2224%22 ry=%2221%22 fill=%22%23F2B632%22/%3E%3Cellipse cx=%2227%22 cy=%2262%22 rx=%2225%22 ry=%2215%22 transform=%22rotate%28-22 27 62%29%22 fill=%22%23FBE3A6%22/%3E%3Ccircle cx=%2213%22 cy=%2264%22 r=%223%22 fill=%22%238A4B12%22/%3E%3Ccircle cx=%2244%22 cy=%2246%22 r=%225%22 fill=%22%2314120F%22/%3E%3Ccircle cx=%2242.5%22 cy=%2244%22 r=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M10 71Q22 78 35 70%22 stroke=%22%238A4B12%22 stroke-width=%223%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") left center / contain no-repeat; }

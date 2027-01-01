@@ -54,7 +54,7 @@ import { f4LoaderReader } from "./readers.js";
 import * as openfw from "./openfw.js";
 import { register, backendOf, bundleBackend, allBackends } from "./backends.js";
 import * as diag from "../diag.js";
-import { initReporting, reportLine, reportingActive, errorNotice, reportButton, setAdapter } from "../report.js";
+import { initReporting, reportLine, reportingActive, errorNotice, reportButton, setAdapter, ISSUES_URL } from "../report.js";
 import * as adapter from "./adapter.js";
 import * as crumbs from "./trail.js";
 import { missingApi, kitPanel, kitLine, supportNotices } from "./manual.js";
@@ -150,10 +150,9 @@ const initialState = () => ({
 const S = initialState();
 
 // Custom builds and the flash log
-const API = "https://api.radiofoundry.org/v1/";
-// minimal non-invasive reporting for helping the RadioFoundry project track programming failures; opt out with
-// ?reporting=0
-const FLASH_LOG = new URLSearchParams(location.search).get("reporting") !== "0";
+// JARFF: nothing is sent anywhere, and there is no build service: the images come with the package
+const API = null;
+const FLASH_LOG = false;
 
 // A version link (/flash/?version=<tag, full commit hash or branch name>) builds that version instead of the latest release. The tab keeps
 // it for the session, so a reload or a visit to another page doesn't lose it; ?version= (empty) or the banner drops it.
@@ -208,6 +207,7 @@ function versionBanner() {
 }
 
 async function api(method, path, body) {
+	if (!API) throw new ApiError(t("flash.build.no_service"));
 	const r = await fetch(new URL(path, API), body ? { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { method });
 	const j = await r.json().catch(() => ({}));
 	if (!r.ok) throw new ApiError(typeof j.detail === "string" ? j.detail : `HTTP ${r.status}`);
@@ -220,7 +220,7 @@ async function api(method, path, body) {
 // from the radio. problem (explain.js): what went wrong; for a fault in the page its message goes with the user's note.
 // Not offered in a simulation
 function analysisOffer(cand, boardId, problem = null) {
-	if (!cand || S.sim) return null;
+	if (!API || !cand || S.sim) return null;
 	const internal = problem?.problem === "internal";
 	const dump = problem?.problem === "dump";
 	const status = h("p", { class: "small" });
@@ -989,7 +989,7 @@ async function connectForUpdate(status) {
 // or when the service doesn't answer in time: the update then goes by off= alone
 async function buildRecord(p, r) {
 	const v = p.version || {};
-	if (S.sim || v.preset !== "custom" || v.off === undefined || !p.git) return null;
+	if (!API || S.sim || v.preset !== "custom" || v.off === undefined || !p.git) return null;
 	const q = new URLSearchParams({ board: r.id, git: p.git, off: v.off,
 		options: Object.entries(S.buildOptions || {}).map(([k, x]) => `${k}=${x}`).sort().join(",") });
 	try {
@@ -1136,6 +1136,7 @@ function radioView() {
 		h("img", { src: ROOT + r.image, alt: "" }), h("strong", {}, r.name),
 		h("span", { class: "small muted" }, r.also.join(", ")),
 		h("span", { class: "small" }, ok ? t(`status.${r.status}`) : t("flash.radio.not_yet")),
+		r.tested ? null : h("span", { class: "small sim-only" }, t("flash.radio.sim_only")),
 		...variantLines(r));
 	}));
 	const detect = button(t("flash.radio.detect"), async () => {
@@ -1159,9 +1160,13 @@ function radioView() {
 	}, { quiet: true });
 	const status = h("div");
 	S.forward(null);	// picking a radio is the step's action
-	return panel(t("flash.radio.title"), list,
+	// JARFF: where a tester of a simulation-tested radio says how it went
+	const feedback = S.data.radios.some((r) => !r.tested) ? h("p", { class: "small muted" }, t("flash.radio.sim_tester"), " ", feedbackLink()) : null;
+	return panel(t("flash.radio.title"), list, feedback,
 		S.task === "help" ? null : h("p", { class: "small muted detect" }, t("flash.radio.detect_hint"), " ", detect), status);
 }
+
+const feedbackLink = () => h("a", { href: ISSUES_URL, target: "_blank", rel: "noopener" }, t("flash.radio.sim_feedback"));
 
 // A radio's second chip (radios.json flash.second, a board that is part_of this one): its own image, board and flash
 // entry, reached through RadioFoundry on the first chip (c7000ui.js), so it is installed as a radio of its own with the first
@@ -1196,6 +1201,11 @@ function variantLines(r) {
 	return [line("flash.radio.variants_supported", g.supported), line("flash.radio.variants_dev", g.dev), line("flash.radio.variants_none", g.none)].filter(Boolean);
 }
 
+// The radio chosen here is the User Manual's first choice too (docsradio.js)
+function rememberRadio(board) {
+	try { localStorage.setItem("rfc.radio", board); } catch (e) { /* private mode: not remembered */ }
+}
+
 function selectRadio(r) {
 	// S.radio is a variant board's record once its variant is known: the card says whether this is another radio
 	if (S.radio && (S.card || S.radio).id !== r.id) {
@@ -1208,6 +1218,7 @@ function selectRadio(r) {
 	S.radio = r;
 	S.board = fb().boards[r.flash.board];
 	S.selection = new Selection(r, S.data.features, S.data.variants);
+	rememberRadio(r.flash.board);
 	S.selection.useVariant("full");
 	S.langAdded = null;
 	S.firmware = null;
@@ -1239,6 +1250,7 @@ function useVariantBoard(code) {
 	if (!rec || rec.flash.board === S.radio.flash.board) return false;
 	S.radio = rec;
 	S.board = fb().boards[rec.flash.board];
+	rememberRadio(rec.flash.board);
 	S.selection = new Selection(rec, S.data.features, S.data.variants);
 	S.selection.useVariant("full");
 	S.langAdded = null;
@@ -1409,6 +1421,17 @@ function buildView() {
 				filePicker(t("flash.build.own_image"), ".bin", (f) => loadOwnImage(f, draw)),
 				S.radio.flash.second ? filePicker(t("flash.build.own_second"), ".bin", (f) => loadOwnSecond(f, draw)) : null,
 				filePicker(t("flash.build.own_manifest"), ".json", async (f) => { S.ownManifest = JSON.parse(new TextDecoder().decode(f.data)); })));
+		// JARFF: the package's image is one build, so there is nothing to tick
+		if (S.data.releases.some((x) => x.board === S.radio.id && /^jarff-/.test(x.version))) {
+			wrap.replaceChildren(
+				panel(t("flash.build.one_title"),
+					S.radio.status !== "supported" ? notice(t(S.radio.backup?.stock === "none" ? "flash.build.untested_keep_file" : "flash.build.untested", { name: S.radio.name }), "bad") : null,
+					gate?.view(),
+					...options,
+					h("p", {}, t("flash.build.one_build", { name: S.radio.name })),
+					image));
+			return;
+		}
 		wrap.replaceChildren(
 			panel(t("flash.build.title"),
 				// "back up first" only where the original firmware can be backed up before the installation
@@ -1531,6 +1554,17 @@ async function buildImage({ board, flashBoard, ref, features, options, id }, sai
 	return { manifest: m, image: img, build: b.id };
 }
 
+// Whether an image's build options are the ones chosen for this radio; an image without any is every option's default
+function sameOptions(radio, built) {
+	return (radio.flash.build_options || []).every((o) => (built?.[o.name] ?? o.values[0].id) === (S.buildOptions?.[o.name] ?? o.values[0].id));
+}
+
+// JARFF: the newest image in the package for this radio and its hardware choice, or undefined
+function packagedRelease(radio) {
+	return S.data.releases.filter((x) => x.board === radio.id && /^jarff-/.test(x.version)
+		&& (radio.id !== S.radio.id || sameOptions(radio, x.build_options))).at(-1);
+}
+
 // Ask the build API for the current selection, wait for it, and take the image like a release's. A radio with a second
 // chip (flash.second) gets both images from the one request: the second chip's is its own board's build of the same
 // version (select.js secondSelection), kept with the radio's as S.firmware.second
@@ -1539,11 +1573,39 @@ async function requestBuild(redraw) {
 	const current = () => S.build?.selection === key && selectionKey(S.selection) === key;
 	S.build = { selection: key, text: t("flash.build.sending") };
 	redraw();
+	// JARFF: the image comes with the package (site/firmware/<board>), not from RadioFoundry's build
+	// service, which doesn't know this fork's versions
+	const second = S.radio.flash.second;
+	const bundled = packagedRelease(S.radio), other = second ? packagedRelease({ flash: { board: second.board }, id: second.board }) : null;
+	if (bundled && (!second || other)) {
+		const load = async (board, flashBoard, rel) => {
+			// by the release's own paths: a build option's image has the option in its name
+			const [m, img] = await Promise.all([fetch(`${ROOT}${rel.manifest}`).then((r) => {
+				if (!r.ok) throw new Error(t("flash.build.bundled_missing", { version: rel.version }));
+				return r.json();
+			}), fetch(`${ROOT}${rel.image}`).then((r) => r.arrayBuffer()).then((x) => new Uint8Array(x))]);
+			await verify(m, img, fb(), flashBoard);
+			// a UHF image must never reach a VHF radio, nor a 5 W one a 10 W radio
+			if (board === S.radio.id && !sameOptions(S.radio, m.build_options))
+				throw new Error(t("flash.build.bundled_missing", { version: rel.version }));
+			return { manifest: m, image: img, source: t("flash.build.bundled", { version: rel.version.replace(/^jarff-/, "") }),
+				origin: "custom", variant: rel.variant || "full" };
+		};
+		try {
+			const [first, then] = await Promise.all([load(S.radio.id, S.board.id, bundled),
+				second ? load(second.board, second.board, other) : null]);
+			if (!current()) return;
+			S.firmware = { ...first, selection: key, pinned: true, second: then };
+			S.build = null;
+		} catch (e) {
+			if (S.build?.selection === key) S.build.error = { text: errorText(e), rec: diag.currentError() };
+		}
+		return redraw();
+	}
 	try {
 		const rels = S.data.releases.filter((x) => x.board === S.radio.id);
 		if (VERSION_REF && !validRef(VERSION_REF)) throw new Error(t("flash.version.bad", { ref: VERSION_REF }));
 		const ref = VERSION_REF || (rels.length ? rels[rels.length - 1].version : defaultRef(S.data.site.branch));
-		const second = S.radio.flash.second;
 		// the build furthest from done speaks for both
 		const states = {};
 		const said = (who) => (b) => {
@@ -1582,7 +1644,9 @@ function imageReady() {
 	const ready = !S.radio.flash.second ? notice(t("flash.build.image_ready", { what: fw.source }), "ok")
 		: fw.second ? notice(t("flash.build.image_ready_both", { what: fw.source, second: fw.second.source }), "ok")
 		: notice(t("flash.build.image_ready_first_only", { what: fw.source }), "info");
-	return [ready, leftOutNotice(fw)];
+	const sim = S.radio.tested === false ? notice(t("flash.radio.sim_warning", { radio: S.radio.name }), "warn") : null;
+	sim?.append(h("p", {}, t("flash.radio.sim_tester"), " ", feedbackLink()));
+	return [ready, sim, leftOutNotice(fw)];
 }
 
 // Features the version being built doesn't have yet (the latest release, or a version link to an older one): the build
@@ -2368,7 +2432,7 @@ function codecView() {
 		const codecLine = !fromSaved ? null : S.savedCodec.from === "browser" ? t("flash.codec.codec_saved")
 			: t(S.savedCodec.stored ? "flash.codec.codec_from_radio" : "flash.codec.codec_from_radio_unsaved");
 		const picker = S.sim ? button(t("flash.sim.use_stock"), async () => { await useStock({ name: "simulated-stock.bin", data: S.sim.stock }); })
-			: filePicker(t("flash.codec.stock_pick"), ".bin,.zip", useStock);
+			: stockPick(useStock);
 		// shown only for a file that serves (a problem has its own notice)
 		const loadedText = S.stock && t("flash.codec.stock_loaded", { name: S.stock.name, what: S.stock.info.known || t("flash.codec.stock_build", { radio: S.board.name }) });
 		// anything that gives no codec: why, and what to select instead (explain.js); what each file in the pick is. A
@@ -2753,7 +2817,7 @@ function stubPanel(fallback, onDone, what, stockPicked = () => {}) {
 		stockBox.replaceChildren(h("div", { class: `notice ${needStock() ? "action" : "ok"}` }, h("strong", {}, t("flash.f4.move_stock_title")),
 			h("p", {}, t(S.savedCodec ? "flash.f4.move_stock" : "flash.f4.move_stock_unread", { files: stockFiles() })),
 			S.sim ? button(t("flash.sim.use_stock"), () => useStock({ name: "simulated-stock.bin", data: S.sim.stock }))
-				: filePicker(t("flash.codec.stock_pick"), ".bin,.zip", useStock), picked));
+				: stockPick(useStock), picked));
 	};
 	drawStock();
 	box.append(h("h2", {}, t("flash.f4.title")), h("p", {}, t(codecMoves() ? "flash.f4.move_text" : "flash.f4.codec_text")), stockBox,
@@ -2786,7 +2850,7 @@ function doneView() {
 			status.replaceChildren(h("dl", { class: "kv-list" },
 				h("dt", {}, t("flash.now.firmware")), h("dd", {}, firmwareName(p)),
 				h("dt", {}, t("flash.now.codec")), h("dd", {}, codecText(p.codec))),
-			notice(good ? t("flash.done.ready") : t("flash.done.no_codec"), good ? "ok" : "bad"), ...(good ? [] : [helpLink(), reportLine()]));	// the DOM writes a null as "null"
+			notice(good ? t("flash.done.ready") : t("flash.done.no_codec"), good ? "ok" : "bad"), ...(good ? [h("p", { class: "jarff-done", "aria-hidden": "true" })] : [helpLink(), reportLine()]));	// the DOM writes a null as "null"
 			if ((S.task === "install" || S.task === "update") && !S.sim) {
 				const features = new Set([...String(p.features || "").split(","), ...String(S.firmware?.manifest?.features || "").split(",")]);
 				if (features.has("SATELLITE_TLE"))
@@ -3002,7 +3066,7 @@ function backupView() {
 			status.replaceChildren(h("dl", { class: "kv-list" }, h("dt", {}, t("flash.now.firmware")), h("dd", {}, firmwareName(p)),
 				h("dt", {}, t("flash.now.codec")), h("dd", {}, p.codec || "?")),
 			h("details", { class: "small" }, h("summary", {}, t("flash.backup.add_stock")),
-				filePicker(t("flash.codec.stock_pick"), ".bin,.zip", async (f) => { S.stock = await pickedStock(f); })),
+				stockPick(async (f) => { S.stock = await pickedStock(f); })),
 			backupNow({ when: "task", actions: (b) => S.forward(b),
 				onDone: () => S.forward(button(t("flash.nav.finish"), () => reset(), { primary: true })) }));
 		} catch (e) {
@@ -3065,13 +3129,74 @@ function restartView() {
 // ---------------------------------------------------------------------------------------------------------------
 // restore task
 
+// JARFF v0.2.9: where to get the radio's factory firmware file, beside every place that asks for it.
+// Links to the makers' own download pages; the files can't be shipped here. The DM-1701's file isn't on Baofeng's or
+// Radioddity's page any more, so its link is a community archive of the original files
+const STOCK_GET = {
+	dm32: { url: "https://www.baofengradio.com/pages/download", where: "flash.stockget.baofeng" },
+	dm1701: { url: "https://github.com/daniel5600/BAOFENG-DM1701-Original-Firmware", where: "flash.stockget.archive" },
+	db25d: { url: "https://www.radioddity.com/pages/radioddity-download", where: "flash.stockget.radioddity" },
+};
+
+// Download it for me (v0.2.10): the launcher fetches the file from those same places (/stock/<key>) and hands it to
+// the page as if picked; it is then identified by its SHA-256 like any other. Only when the page comes from the
+// launcher (localhost). The DM-1701 has two builds, with and without contact CSV support: both are offered
+const STOCK_DOWNLOAD = {
+	dm32: [["dm32", "flash.stockget.download"]],
+	dm1701: [["dm1701", "flash.stockget.download_csv"], ["dm1701-nocsv", "flash.stockget.download_nocsv"]],
+	db25d: [["db25d", "flash.stockget.download"]],
+};
+const fromLauncher = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
+function stockGet(onFile = null) {
+	const g = S.radio && STOCK_GET[S.radio.id];
+	if (!g) return null;
+	const note = h("span", { class: "small" });
+	const buttons = onFile && fromLauncher() ? (STOCK_DOWNLOAD[S.radio.id] || []).map(([key, label]) => {
+		const b = h("button", { type: "button", class: "btn" }, t(label));
+		b.addEventListener("click", async () => {
+			const all = b.parentElement.querySelectorAll("button");
+			all.forEach((x) => (x.disabled = true));
+			note.className = "small muted";
+			note.textContent = t("flash.stockget.downloading");
+			try {
+				const r = await fetch(`/stock/${key}`);
+				if (!r.ok) throw new Error((await r.text()).slice(0, 200) || String(r.status));
+				const name = decodeURIComponent(r.headers.get("X-File-Name") || `${key}.bin`);
+				const data = new Uint8Array(await r.arrayBuffer());
+				note.className = "small ok-text";
+				note.textContent = t("flash.stockget.downloaded", { name });
+				await onFile({ name, data });
+			} catch (e) {
+				note.className = "small warn-text";
+				note.textContent = t("flash.stockget.download_failed", { why: e.message || String(e) });
+			} finally {
+				all.forEach((x) => (x.disabled = false));
+			}
+		});
+		return b;
+	}) : [];
+	return h("div", { class: "stock-get" },
+		buttons.length ? h("p", { class: "small" }, ...buttons.flatMap((b) => [b, " "]), note) : null,
+		h("p", { class: "small" },
+			h("a", { class: "btn btn-quiet", href: g.url, target: "_blank", rel: "noopener" }, t("flash.stockget.button")), " ",
+			h("span", { class: "muted" }, t(g.where, { radio: S.radio.name }))));
+}
+
+// The stock firmware file picker, with the way to get the file (or to have it downloaded)
+function stockPick(onFile) {
+	return h("div", { class: "stock-pick" }, filePicker(t("flash.codec.stock_pick"), ".bin,.zip", onFile), stockGet(onFile));
+}
+
 // A radio whose backend restores from the original firmware file (vendorRestore) takes that file here too: a .bin,
 // or a zip without the backup's backup.json (bundleFolder)
 function bundleView() {
 	const status = h("div");
+	let restoreFile = null;	// the picker's handler, for the download button too
 	const vendor = S.radio && backend().vendorRestore;
 	return panel(t("flash.restore.title"), h("p", {}, t(vendor ? "flash.restore.lead_or_file" : "flash.restore.lead", { radio: S.radio?.name })),
-		filePicker(t(vendor ? "flash.restore.pick_or_file" : "flash.restore.pick"), vendor ? ".zip,.bin" : ".zip", async (f) => {
+		vendor ? stockGet((f) => restoreFile?.(f)) : null,
+		filePicker(t(vendor ? "flash.restore.pick_or_file" : "flash.restore.pick"), vendor ? ".zip,.bin" : ".zip", restoreFile = async (f) => {
 			try {
 				const files = await unzip(f.data).catch(() => null);
 				if (!files || bundleFolder(files) === null) {
@@ -3151,7 +3276,7 @@ function restoreView() {
 	if (S.restoreTarget === "codeplug") parts.push(afterRestore());
 	else if (S.restoreTarget && !stockForRadio(S.stock) && (S.restoreTarget === "stock" || (!S.sim && !S.key && !savedKey(S.board))))
 		parts.push(panel(t("flash.codec.stock_title"), h("p", {}, t("flash.restore.stock_needed")), stockPickProblem(),
-			filePicker(t("flash.codec.stock_pick"), ".bin,.zip", async (f) => { S.stock = await pickedStock(f); render(); })));
+			stockPick(async (f) => { S.stock = await pickedStock(f); render(); })));
 	else if (S.restoreTarget) {
 		parts.push(bootloaderPanel(t("flash.restore.write_title"), async (key) =>
 			(S.restoreTarget === "rfoundry" || S.restoreTarget === "openfw" ? planInternal(b, S.board) : planStock(S.stock.data, key, S.board, fb())), () => {
@@ -3476,7 +3601,7 @@ function stockPickProblem() {
 function stockRecovery(go) {
 	if (!stockForRadio(S.stock)) {
 		const picker = S.sim ? button(t("flash.sim.use_stock"), async () => { S.stock = { name: "simulated-stock.bin", data: S.sim.stock, info: await stockfw.identify(S.sim.stock, fb()) }; render(); })
-			: filePicker(t("flash.codec.stock_pick"), ".bin,.zip", async (f) => { S.stock = await pickedStock(f); render(); });
+			: stockPick(async (f) => { S.stock = await pickedStock(f); render(); });
 		const where = S.radio.flash.stock_download ? h("a", { href: S.radio.flash.stock_download, target: "_blank", rel: "noopener" }, t("flash.codec.stock_download")) : null;
 		return panel(t("flash.help.stock_title"), h("p", {}, t("flash.help.stock_need", { radio: S.board.name, files: stockFiles() }), " ", where),
 			stockPickProblem(), picker);
@@ -3525,7 +3650,7 @@ function kitView(api) {
 
 async function main() {
 	showBetaNotice();	// before the data loads: the first thing a visitor reads, once per session
-	initReporting({ tool: "flasher", context: reportContext, attachments: reportAttachments, backend: { api: API, meta: reportMeta, practice: () => !!S.sim || SIM_HASH.test(location.hash) } });
+	initReporting({ tool: "flasher", context: reportContext, attachments: reportAttachments });
 	if (!FLASH_LOG) document.getElementById("flash-log-off")?.replaceWith(t("flash.log.is_off"));
 	// the privacy contact is put together here, so address scrapers don't find it in the page or the repository
 	const mail = ["tseuqer-ycavirp-rdo", "moc.relwofrecneps"].map((x) => [...x].reverse().join("")).join("@");

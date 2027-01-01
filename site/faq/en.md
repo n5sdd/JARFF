@@ -1,18 +1,100 @@
 <!-- SPDX-License-Identifier: MIT -->
-<!-- Copyright (c) 2026 The RadioFoundry Authors -->
-<!--
-The Support tab's FAQ (support/faq.html). One item: a "## " line with the question, then the answer under it, up to
-the next "## ". Markdown: bold, lists and links. A link to a docs page is written from this file to
-the page's Markdown (../../docs/user/20-troubleshooting.md#installing), so tools/check_doc_links.py checks it; a link
-to another site starts with https://. Items show in the
-order they are here. es.md, it.md and zh.md are the same in their languages, and a language's page shows only its own
-file (a language without one shows this file): add a new item here first, then to the others, in English until it is
-translated.
--->
+<!-- JARFF: questions about this fork, then the radio questions that apply to its three radios -->
 
-## The radio is in another language after an update
+## What does JARFF stand for?
 
-Press Menu, then 7 (Settings), 2 (Display), then Up once to reach Language, the last row. Press OK and pick English. The web installer's Radio language choice sets the language the radio starts in, and a factory reset goes back to it. [More](../../docs/user/17-settings.md#display-key-2)
+Just Another Radio Foundry Fork. If you're wondering about the giraffe, keep saying the name.
+
+## What do I need to run it?
+
+On Windows, unzip the package to a folder of its own (not inside OneDrive or another synced folder) and double-click
+JARFF.exe. Nothing else to install. On Mac or Linux, see INSTALL.md in the package. Use Chrome, Edge or Brave: they
+can talk to the radio over USB and serial.
+
+## Which radios are supported?
+
+Tested on real radios: the Baofeng DM-32UV, the Baofeng DM-1701 (also sold as the Retevis RT84) and the Radioddity
+DB25-D PRO. Tested in simulation only: AnyTone AT-D578UV and AT-D578UVA, Baofeng DM-1801 Pro, Baofeng DM-36, Radioddity
+GD-88, TYT MD-380, TYT MD-9600, TYT MD-UV380 and Radtel RT-10. Feedback from owners of those radios is welcome on the
+[GitHub issues page](https://github.com/n5sdd/JARFF/issues/new/choose). [The Radios](../../docs/fork/02-radios.md)
+lists what each one has.
+
+## Why are the channels I download from RadioReference receive only?
+
+Until you allow it, what the editor adds never transmits. Amateur channels transmit once you give your amateur call
+sign and accept the notice on the Radio tab. FRS, MURS and marine channels transmit only when you allow it in Add
+Channel Groups, and GMRS also needs your GMRS call sign (Radio tab, or Add Channel Groups). Public safety, NOAA,
+the air band and CB never transmit. [Emergency and Service Channels](../../docs/fork/03-emergency.md)
+
+## The RadioReference download button is missing
+
+It is there only when the program (JARFF.exe, or the launcher on Mac and Linux) serves the Codeplug Editor, since the
+program holds the RadioReference key and talks to RadioReference for you. The HTML version has no download. You need a
+RadioReference premium account.
+
+## How do I add channels for more than one county?
+
+In Download from RadioReference, look up the first place, tick what you want and choose Next: it adds those and keeps
+the window open for the next ZIP code, city or county. Choose Add frequencies (or Close) when you are done.
+
+## I don't know my county's or trunked system's RadioReference ID
+
+You don't need it: look up by ZIP code, or by city and state. On the Systems tab, Download System from RadioReference
+finds the trunked systems for a ZIP code or city the same way.
+
+## Two channels have the same name
+
+The radio shows 16 characters, so long names can end up the same. Channels the editor adds get a number when their
+name is taken, like Name(2). For channels already there, the Problems tab has Fix duplicate channel names. You can
+rename any of them on the Channels tab.
+
+## How do I scan a P25 trunked system's talkgroups?
+
+Use one trunked channel with an RX group list: the radio follows a call on any talkgroup in the list (up to 32 a
+channel). Download System from RadioReference makes it that way. Zone scan itself skips trunked channels: a trunked
+channel stays on its system's control channel, so put it on its own and it does the talkgroup scanning.
+
+## How do I start dual watch?
+
+Press the A/B key (on the DM-32UV, SK2 unless you changed it), or **\*** then **7** (the Dual watch quick tile). Press
+A/B again to switch between A and B; hold it (or the quick tile) to stop the watch.
+
+## The radio says "Write a codeplug from the CPS first"
+
+The radio is still on the codeplug of the firmware it had before, which it can read but not change. Write a codeplug
+from the Codeplug Editor (Write to Radio); after that, changes made on the radio save, and My radio shows the DMR ID,
+name and boot lines from the editor. The YSF RID is made from the radio's chip and can't be set.
+
+## P25 won't transmit
+
+P25 transmits only in the amateur bands (144-148, 222-225, 420-450 MHz). Everywhere else it is receive only, and the
+radio says "P25: ham bands only".
+
+## FRS, GMRS or marine transmits at low power
+
+On those frequencies the radio keys at the highest power level within the service's limit, whatever the channel says.
+The DB25-D PRO's levels have no measured watts, so it keys at its lowest level there.
+
+## Can I listen to CB or broadcast FM?
+
+On the DM-32UV: CB (27 MHz) is received in AM, receive only, and Add Channel Groups has the 40 channels. Broadcast FM is
+Tools > FM radio, turned on in Settings > Talk & listen > FM broadcast. The DM-1701 and DB25-D PRO have neither.
+
+## How do I change the look?
+
+Settings > Display > Theme picks one of nine color themes, and Settings > Display > Screen style switches between the
+Classic style and RadioFoundry's Standard one.
+
+## What do the programmable keys do if I don't set them?
+
+They start filled in with a ready-made set: monitor, A/B and dual watch, zones, power, scan, and emergency on a hold.
+The radio's own default job is shown beside each key, and every key is written with the codeplug, so the radio always
+gets a setting for each one.
+
+## Does the radio decode NOAA weather alerts (SAME)?
+
+Not yet. NOAA weather channels can be added with Add Channel Groups and listened to, but the firmware doesn't watch for
+the alert tone or decode SAME messages.
 
 ## The installer doesn't find my radio
 
@@ -38,41 +120,17 @@ The radio is still in its bootloader. Turn it off and on again without holding a
 
 Choose Radio Stuck in Update Mode in the web installer and pick the radio. It restarts the radio or says what to do. If nothing answers, take the battery out for a few seconds. [More](../../docs/user/02-installing.md#if-something-goes-wrong)
 
-## If I don't like RadioFoundry, can I go back?
+## If I don't like JARFF, can I go back?
 
-Yes. The installer backs up your radio and its original codeplug when it installs, and Restore puts the original firmware back from the manufacturer's firmware file. Keep a copy of that file. RadioFoundry never erases the factory bootloader, so as a last resort you can always start the bootloader by hand and load the factory firmware. [More](../../docs/user/02-installing.md#going-back-to-the-stock-firmware)
+Yes. The installer backs up your radio and its original codeplug when it installs, and Restore puts the original firmware back from the manufacturer's firmware file. Keep a copy of that file. The firmware never erases the factory bootloader, so as a last resort you can always start the bootloader by hand and load the factory firmware. [More](../../docs/user/02-installing.md#going-back-to-the-stock-firmware)
 
 ## How do I get to the VFO?
 
 Three ways: Menu, 4 (Zones), where the VFO is the first row; a side key set to VFO/Channel in Settings > Keys (or the VFO/MR key where the radio has one); or * then 4 (To VFO) on a channel, which copies the channel into the VFO. [More](../../docs/user/07-channels-zones-vfo.md#the-vfo)
 
-## I have trouble reaching my hotspot or one particular repeater on DMR
-
-RadioFoundry uses your radio's factory frequency calibration, and hotspots are very sensitive to frequency. If your radio is a little off, set Settings > Advanced > Freq trim, on radios that have it. Measure the error first, best with a calibrated SDR, a frequency counter or a hotspot's BER test, and enter it with the sign reversed. [More](../../docs/user/17-settings.md#advanced-last-row)
-
-## Does RadioFoundry do data modes?
-
-Yes. Besides analog packet (APRS and a KISS TNC), RadioFoundry sends native DMR data: text messages compatible with commercial DMR radios, and IP data with ETSI's compressed UDP headers. The free takRF plug-in for ATAK gets you on the air in seconds with your programming cable and an inexpensive USB OTG cable for your phone or tablet. [More](https://takrf.com/dmr)
-
-## What cables do I need for DMR data?
-
-Only your radio's programming cable. To connect it to an Android phone or tablet, add a common USB OTG cable. [More](https://takrf.com/dmr)
-
-## Tier III DMR trunking isn't working for me
-
-It has been tested against real RadioFoundryGateway Tier III repeaters, duplex hotspots and software simulators, with the protocol implementations compared and validated against packet captures from commercial Tier III systems. Open an issue with the specifics: the system, its control and traffic channels, the system's settings in your codeplug and what the radio shows, with the support info from the Support page. [More](../../docs/user/09-dmr.md#trunked-systems)
-
-## Can an FM-only radio do DMR or the other digital modes?
-
-In general, no. It doesn't have the chips they need. [More](../../docs/user/23-radios.md)
-
 ## DMR calls show, but there is no audio
 
 The screen says “No codec: voice off”: the radio has no usable codec. Install again with the stock firmware file for your radio. [More](../../docs/user/02-installing.md#no-codec-no-codec-voice-off)
-
-## A call shows “Other TG: not played”
-
-The talkgroup isn't the channel's talk target or in its listen list. Press Monitor, or add the talkgroup to the channel's RX group list. [More](../../docs/user/20-troubleshooting.md#everyday-use)
 
 ## My settings go back to the defaults
 

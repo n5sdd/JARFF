@@ -29,7 +29,8 @@
 //                       zone z cut to n channels
 //   zonejob:<z>         another task (an import) deletes zone z (0-based) through the zone storage job
 //   fmrx / fmrxend      an FM signal opens / closes the squelch
-//   p25rx:<src>,<dst>[,u|e|o]   a P25 call (CONFIG_P25 builds): u a unit call, e encrypted, o another talk group
+//   p25rx:<src>,<dst>[,u|e|o|g[,Name]]   a P25 call (CONFIG_P25 builds): u a unit call, e encrypted, o another talk
+//                       group, g a group call; Name the talk group's contact name (_ for a space)
 //                       (both not played); p25rxend ends it
 //   nxdnrx:<src>,<dst>[,e|p]    an NXDN call: e scrambled and muted, p scrambled and played
 //   ysfrx:<call>,<dgid>[,w|o|v|d|e] a YSF call: w VW, e our own echoed, o another DG-ID (not played), v not DN voice (not played), d a data
@@ -70,7 +71,9 @@
 //   contacts:<n>        the same up to contact n (a list just past 128 at 220)
 //   channels:full       every channel number past the 40 holds one ("Far 41" ...), but every third: a list past 128
 //   color:<name>        the highlight color (sim_color_find); strip:on|off  the filled status bar (Settings > Display)
-//   theme:<name>        the color theme (sim_theme_find: dark, light, high_contrast, night)
+//   theme:<name>        the color theme (sim_theme_find: dark, light, high_contrast, night, navy, amber,
+//                       tactical, ocean, slate)
+//   style:classic|standard   the screen style (Settings > Display > Screen style)
 //   splash              draw the boot screen (put it last: nothing redraws over it)
 //   splash:loader       the same splash as the stub entry draws it, while the flashing tools have the radio
 //   shot:<name>         save the screen (sim_set_shot_dir)
@@ -101,6 +104,7 @@
 #include "ui/ui_svc_aprs.h"
 #include "dmr/dmrDataService.h"
 #include "codeplug/codeplug_tag.h"
+#include "codeplug/boot_image.h"
 #if CONFIG_P25
 #include "p25/p25_codeplug.h"
 #include "radio/radio_p25.h"
@@ -2752,6 +2756,7 @@ static void step(void)
 	}
 	view.hotspot = hotspot_on;
 	view.hs_power = view.power;	// as the radio core with the host's RF level at its default (FF)
+	ui_heard_note(&view);	// as ui.c does
 	if (ui_app_tick(&view, now_ms))
 		ui_app_draw();
 	if (tick_hook != NULL)
@@ -2943,6 +2948,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	for (uint8_t id = UI_SET_CALL_END_TONE; id <= UI_SET_EMERGENCY_TONE; id++)
 		ui_svc_setting_set(id, id != UI_SET_SCAN_TONE);	// as on a new radio: the scan stop tone off, the rest on
 	ui_svc_setting_set(UI_SET_HEAR_ALL_DEFAULT, 0);
+	ui_svc_setting_set(UI_SET_SCAN_SCREEN, 0);
 	ui_svc_setting_set(UI_SET_NOISE_REDUCTION, 1);
 	ui_svc_setting_set(UI_SET_MIC_AGC, 0);
 	ui_svc_setting_set(UI_SET_UPDOWN_HOME, 0);
@@ -2955,6 +2961,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_THEME, 0);
 	ui_svc_setting_set(UI_SET_ACCENT, 0);
 	ui_svc_setting_set(UI_SET_STRIP, 1);
+	ui_svc_setting_set(UI_SET_STYLE, UI_STYLE_STANDARD);	// the scripts drive the Standard style; style:classic for the other
 	ui_svc_setting_set(UI_SET_ALIAS_SHOW, 1);
 	ui_svc_setting_set(UI_SET_MESSAGE_TONE, 1);
 	ui_svc_setting_set(UI_SET_MSG_FORMAT, 255);
@@ -3628,6 +3635,14 @@ static bool run_token(char *t, char *err, size_t len)
 		hop_next = arg[0] == 'b';	// next key: the UI reads the view the radio left, with no pass between (ui.c)
 		return true;
 	}
+#if CONFIG_P25
+	if (strcmp(t, "p25tg") == 0 && arg != NULL) {	// Settings > Talk & listen > P25 talkgroup shows: name or number
+		ui_svc_setting_set(UI_SET_P25_TG, strcmp(arg, "number") == 0 ? UI_P25_TG_NUMBER : UI_P25_TG_NAME);
+		changed();
+		advance(100);
+		return true;
+	}
+#endif
 	if (strcmp(t, "busy") == 0 && arg != NULL) {	// dual watch: the looks in the wait found a signal there
 		view.dual_busy = arg[0] == 'a' ? 1 : arg[0] == 'b' ? 2 : 0;
 		changed();
@@ -3802,10 +3817,11 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 #endif
 #if CONFIG_P25
-	if (strcmp(t, "p25rx") == 0) {		// a P25 call: src,dst[,u|e|o] (unit call, encrypted, other talk group)
+	if (strcmp(t, "p25rx") == 0) {		// a P25 call: src,dst[,u|e|o|g[,Name]] (unit call, encrypted, other talk group)
 		unsigned src = 0, dst = 0;
 		char kind = 'g';
-		if (arg == NULL || sscanf(arg, "%u,%u,%c", &src, &dst, &kind) < 2) {
+		char tgname[CODEPLUG_NAME_LEN + 1] = "";
+		if (arg == NULL || sscanf(arg, "%u,%u,%c,%16[^\n]", &src, &dst, &kind, tgname) < 2) {
 			snprintf(err, len, "bad %s", t);
 			return false;
 		}
@@ -3814,6 +3830,11 @@ static bool run_token(char *t, char *err, size_t len)
 			(kind == 'e' || kind == 'o' ? 0 : RADIO_P25_PLAYED));
 		view.p25.src = src;
 		view.p25.dst = dst;
+		for (char *q = tgname; *q; q++)
+			if (*q == '_')
+				*q = ' ';
+		memcpy(view.p25_tg_name, tgname, sizeof tgname);	// the talk group's contact name (JARFF), "" none
+		strncpy(view.p25_src_name, contact_name(view.p25.src, false), sizeof view.p25_src_name - 1);
 		view.state = RS_RX;
 		view.rssi_dbm = -84;
 		changed();
@@ -4072,6 +4093,23 @@ static bool run_token(char *t, char *err, size_t len)
 		advance(200);
 		return true;
 	}
+	if (strcmp(t, "large") == 0 && arg != NULL) {	// large:on|off (Settings > Display > Large text)
+		ui_svc_setting_set(UI_SET_LARGE_TEXT, strcmp(arg, "on") == 0);
+		changed();
+		advance(100);
+		return true;
+	}
+	if (strcmp(t, "style") == 0 && arg != NULL) {	// style:classic|standard (Settings > Display > Screen style)
+		int v = strcmp(arg, "classic") == 0 ? UI_STYLE_CLASSIC : strcmp(arg, "standard") == 0 ? UI_STYLE_STANDARD : -1;
+		if (v < 0) {
+			snprintf(err, len, "style: no %s", arg);
+			return false;
+		}
+		ui_svc_setting_set(UI_SET_STYLE, v);
+		ui_apply_setting(UI_SET_STYLE, v);
+		advance(200);
+		return true;
+	}
 	if (strcmp(t, "battery") == 0 && arg != NULL) {
 		battery = (uint8_t)atoi(arg);
 		advance(1100);
@@ -4281,8 +4319,17 @@ const char *const sim_themes[SIM_THEME_COUNT] = { "dark", "light", "high_contras
 
 int sim_theme_find(const char *name)
 {
+	// The gallery's four first (sim_themes), then the rest in ui_theme_set's order
+	static const char *const more[UI_THEME_COUNT] = {
+		[UI_THEME_NAVY] = "navy", [UI_THEME_AMBER] = "amber",
+		[UI_THEME_TACTICAL] = "tactical", [UI_THEME_OCEAN] = "ocean", [UI_THEME_SLATE] = "slate",
+		[UI_THEME_NIGHT_GREEN] = "night_green",
+	};
 	for (int i = 0; i < SIM_THEME_COUNT; i++)
 		if (strcmp(name, sim_themes[i]) == 0)
+			return i;
+	for (int i = SIM_THEME_COUNT; i < UI_THEME_COUNT; i++)
+		if (more[i] != NULL && strcmp(name, more[i]) == 0)
 			return i;
 	return -1;
 }
@@ -4318,4 +4365,70 @@ bool sim_run(const char *script, char *err, size_t err_len)
 	}
 	(void)cur_map;
 	return true;
+}
+
+
+// The startup picture (JARFF): the custom data area from the file UI_BOOT_IMAGE names (64 KB, as the
+// Codeplug Editor writes it at flash image 0x00000), so the splash shows what a radio would
+static uint8_t *boot_area;
+static bool boot_area_loaded;
+
+static const uint8_t *boot_area_get(void)
+{
+	if (!boot_area_loaded) {
+		boot_area_loaded = true;
+		const char *path = getenv("UI_BOOT_IMAGE");
+		FILE *f = path != NULL && path[0] ? fopen(path, "rb") : NULL;
+		if (f != NULL) {
+			boot_area = malloc(CUSTOM_AREA_SIZE);
+			if (boot_area != NULL) {
+				memset(boot_area, 0xFF, CUSTOM_AREA_SIZE);
+				size_t n = fread(boot_area, 1, CUSTOM_AREA_SIZE, f);
+				(void)n;
+			}
+			fclose(f);
+		}
+	}
+	return boot_area;
+}
+
+bool codeplug_custom_read(uint32_t off, void *buf, uint32_t len)
+{
+	const uint8_t *a = boot_area_get();
+	if (a == NULL || off > CUSTOM_AREA_SIZE || len > CUSTOM_AREA_SIZE - off)
+		return false;
+	memcpy(buf, a + off, len);
+	return true;
+}
+
+uint32_t storage_crc32(uint32_t crc, const void *buf, uint32_t len)
+{
+	const uint8_t *p = buf;
+	crc = ~crc;
+	while (len-- > 0) {
+		crc ^= *p++;
+		for (int k = 0; k < 8; k++)
+			crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+	}
+	return ~crc;
+}
+
+bool ui_svc_boot_image(ui_boot_image_t *out)
+{
+	boot_image_t b;
+	if (!boot_image_find(&b))
+		return false;
+	out->w = b.w;
+	out->h = b.h;
+	out->colors = b.colors;
+	out->flags = b.flags;
+	memcpy(out->palette, b.palette, sizeof out->palette);
+	out->pixels = b.pixels;
+	return true;
+}
+
+bool ui_svc_boot_image_row(const ui_boot_image_t *bi, uint16_t row, uint8_t *out)
+{
+	uint32_t stride = (bi->w + 1u) / 2u;
+	return row < bi->h && boot_image_read(bi->pixels + row * stride, out, stride);
 }

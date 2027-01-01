@@ -6,6 +6,7 @@
 
 import { EE } from "./image.js";
 import { crc32 } from "../flasher/bytes.js";
+import { MENU_CATALOG } from "./menu_catalog.js";
 
 export const KV_ADDR = EE + 0x0E000;
 export const KV_SIZE = 0x1000;
@@ -19,6 +20,7 @@ export const ID_MAX = 16776415;
 // The scalar keys the editor knows (3), one row each: the codeplug model's field, the key, its type (3.1: uint, int,
 // bool, enum or id), the bytes a writer stores and the setting's range. A key's meaning never changes. A new key is
 // a row here, a row in the spec's table and a field on the Radio tab; decoding, encoding and validation follow the row
+export const MENU_KEY_BASE = 0x1E00;
 export const KEYS = [
 	{ name: "arsServer", key: 0x0001, type: "id", size: 4, min: 0, max: ID_MAX },
 	{ name: "ipGateway", key: 0x0002, type: "id", size: 4, min: 0, max: ID_MAX },
@@ -26,6 +28,17 @@ export const KEYS = [
 	{ name: "totWarnTone", key: 0x0004, type: "bool", size: 1, min: 0, max: 1 },
 	{ name: "batteryTone", key: 0x0005, type: "bool", size: 1, min: 0, max: 1 },
 	{ name: "txDenyTone", key: 0x0006, type: "bool", size: 1, min: 0, max: 1 },
+	// the broadcast FM receiver on (DM-32UV): absent, the radio keeps its own setting (codeplug_kv.h CODEPLUG_KEY_BCAST_FM)
+	{ name: "bcastFm", key: 0x000A, type: "bool", size: 1, min: 0, max: 1 },
+	// JARFF: the radio's Settings rows, key 0x1E00 + the row's setting id (codeplug-settings.md 3.4), from
+	// the firmware's own menu (menu_catalog.js, tools/menu_catalog.py). The radio checks a list's value itself
+	...MENU_CATALOG.map((r) => {
+		const vals = r.options ? r.options.map(([v]) => v) : null;
+		return r.type === "toggle"
+			? { name: `menu${r.id}`, key: MENU_KEY_BASE + r.id, type: "bool", size: 1, min: 0, max: 1, menu: r }
+			: { name: `menu${r.id}`, key: MENU_KEY_BASE + r.id, type: "int", size: 4,
+				min: vals ? Math.min(...vals) : r.min, max: vals ? Math.max(...vals) : r.max, menu: r };
+	}),
 ];
 export const KEY = Object.fromEntries(KEYS.map((k) => [k.name, k.key]));
 

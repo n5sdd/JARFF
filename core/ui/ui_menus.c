@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Stephen Davidson (Classic screen style and themes)
 // The list screens and the screen table (information-architecture.md 4, 6, 8): the Hub with its six destinations,
 // actions on a station, Contacts, Messages, Recent, Channels, Tools, Settings grouped by intent, the talk target
 // picker, information pages and the one confirmation (factory reset, P7).
+#ifndef FORK_VERSION
+#define FORK_VERSION "v1.0 RC1"	// JARFF: v0.x until the release candidate, then whole numbers for large changes, decimals for small
+#endif
 #include <stddef.h>
 #include <string.h>
+#include "radio/beep.h"
 #include "board.h"
 #include "ui_nav.h"
 #include "ui_svc.h"
@@ -5673,7 +5678,7 @@ static const ui_scr_def_t trim_screen = {
 // ======================= About (Settings > Advanced) =======================
 // A text page, every word shown (nothing shortened), no status strip while idle: the release and the commit,
 // RadioFoundry's license, the maintainers, where the contributors are listed, the third-party code and fonts in this
-// image and the codec. From AUTHORS and platform/<platform>/THIRD_PARTY, through the header make generates
+// image and the codec. From MAINTAINERS and platform/<platform>/THIRD_PARTY, through the header make generates
 // (tools/gen_about.py)
 
 static const char *const about_authors[] = RFOUNDRY_ABOUT_AUTHORS;
@@ -5685,7 +5690,10 @@ static uint16_t about_max;	// the largest first line (from the last draw)
 // the labels, and 35 for a translation's longer ones). A fixed size cut the last lines off where the lists are long.
 // The support info: the source and image lines and six hardware lines of a label and up to 30 characters
 // (a board with more loses the last license lines, not the support info)
-#define ABOUT_TEXT_MAX (296u + RFOUNDRY_ABOUT_LIST_BYTES + (CONFIG_FONT_AA ? 32u : 0u) + (CONFIG_LANG_ZH ? 48u : 0u) + \
+#ifndef ABOUT_SCT_ACK
+#define ABOUT_SCT_ACK 0
+#endif
+#define ABOUT_TEXT_MAX ((ABOUT_SCT_ACK ? 160u : 0u) + 296u + RFOUNDRY_ABOUT_LIST_BYTES + (CONFIG_FONT_AA ? 32u : 0u) + (CONFIG_LANG_ZH ? 48u : 0u) + \
 	(CONFIG_SUPPORT_INFO ? 352u : 0u))
 
 #if CONFIG_SUPPORT_INFO
@@ -5744,7 +5752,8 @@ static const char *about_text(void)
 	// wider than the display and the release wrapped without its label. A release: its name, then the commit it was
 	// built from; any other build: the commit alone
 	sb_str(&b, TR(ABOUT_BODY_FIRMWARE, "Firmware: "));
-	sb_str(&b, "RadioFoundry\n");
+	sb_str(&b, "JARFF " FORK_VERSION "\n");	// JARFF
+	sb_str(&b, "Just Another Radio Foundry Fork\nby N5SDD\nBased on: RadioFoundry\n");
 	if (RFOUNDRY_RELEASE[0] != '\0') {
 		sb_str(&b, TR(ABOUT_BODY_RELEASE, "Release: "));
 		sb_str(&b, RFOUNDRY_RELEASE);
@@ -5783,7 +5792,7 @@ static const char *about_text(void)
 	sb_str(&b, TR(ABOUT_BODY_LICENSE, "License: "));
 	sb_str(&b, "MIT, (c) 2026 The RadioFoundry Authors\n");
 	// The authors (the copyright line above) are everyone who has contributed: too many to list here, so the page
-	// names the maintainers (AUTHORS) and says where the contributors are listed. One maintainer per line, in AUTHORS
+	// names JARFF's maintainer (MAINTAINERS) and says where the contributors are listed. One maintainer per line, in that file's
 	// order: a comma-joined list wraps mid-name on every display
 	sb_str(&b, RFOUNDRY_ABOUT_AUTHOR_COUNT > 1 ? TR(ABOUT_BODY_MAINTAINERS, "Maintainers:") :
 		TR(ABOUT_BODY_MAINTAINER, "Maintainer:"));
@@ -5793,13 +5802,18 @@ static const char *about_text(void)
 	}
 	sb_chr(&b, '\n');
 	sb_str(&b, TR(ABOUT_BODY_CONTRIBUTORS, "Contributors:"));
-	sb_str(&b, "\ngithub.com/radiofoundry");	// on its own line, as a maintainer is: it never wraps after the label
+	sb_str(&b, "\nRadioFoundry team");
+	sb_str(&b, "\nProblems: github.com/n5sdd");
 	for (unsigned i = 0; i < RFOUNDRY_ABOUT_THIRD_PARTY_COUNT; i++) {
 		sb_chr(&b, '\n');
 		sb_str(&b, about_third[i][0]);
 		sb_str(&b, ": ");
 		sb_str(&b, about_third[i][1]);
 	}
+#if ABOUT_SCT_ACK
+	// drivers/modem/sct/sct3258_boot.c, BSD-3-Clause-Attribution: this sentence, word for word
+	sb_str(&b, "\nThis product includes baseband processor code developed by RadioFoundry (https://radiofoundry.org).");
+#endif
 	sb_chr(&b, '\n');
 	sb_str(&b, TR(ABOUT_BODY_FONT_SPLEEN, "Spleen font: BSD-2-Clause"));	// core/ui/fonts.c
 #if CONFIG_FONT_AA
@@ -6328,15 +6342,23 @@ static const ui_scr_def_t roam_screen = {
 // Ask"). Only with the crash log; the report's rows only with the crash report
 
 #if CONFIG_CRASH_SCREEN
-enum { CR_SEND, CR_TO, CR_MODE, CR_CLEAR, CR_LATER };
+// JARFF: nothing is sent from the radio. The screen points at the project's GitHub issues
+enum { CR_SEND, CR_TO, CR_MODE, CR_CLEAR, CR_LATER, CR_LINK };
 
 static bool crash_prompt(void) { return ui_frame()->arg == 1; }
+static bool crash_link(void) { return ui_frame()->arg == 2; }	// where to report it
 
 static uint8_t crash_rows(uint8_t *out)
 {
 	uint8_t n = 0;
+	if (crash_link()) {
+		out[n++] = CR_LATER;
+		return n;
+	}
 	if (CONFIG_CRASH_REPORT)
 		out[n++] = CR_SEND;
+	else if (!crash_prompt())
+		out[n++] = CR_LINK;
 	if (crash_prompt()) {
 		out[n++] = CR_LATER;
 		return n;
@@ -6384,6 +6406,11 @@ static const char *crash_body(void)
 	sbuf_t b;
 	sb_init(&b, t, sizeof t);
 	ui_crash_t c;
+	if (crash_link()) {
+		sb_str(&b, TR(CRASH_BODY_REPORT_AT, "Report it with a photo of the Crash Log at:"));
+		sb_str(&b, "\ngithub.com/n5sdd/\nJARFF\n/issues");
+		return t;
+	}
 	if (!ui_svc_crash_get(&c)) {
 		sb_str(&b, TR(CRASH_BODY_NONE, "No crash recorded."));
 		return t;
@@ -6446,12 +6473,16 @@ static void crash_item(uint16_t i, ui_item_t *it)
 		break;
 	}
 	case CR_CLEAR:
-		str_copy(it->label, sizeof it->label, TR(CRASH_ROW_CLEAR, "Clear"));
+		str_copy(it->label, sizeof it->label, TR(CRASH_ROW_CLEAR, "After crash: clear"));
 		if (!have)
 			it->flags |= UI_ITEM_DIM;
 		break;
+	case CR_LINK:
+		str_copy(it->label, sizeof it->label, TR(CRASH_ROW_REPORT_ONLINE, "Report on GitHub"));
+		break;
 	default:
-		str_copy(it->label, sizeof it->label, TR(CRASH_ROW_NOT_NOW, "Not now"));
+		str_copy(it->label, sizeof it->label, crash_link() ? TR(CRASH_ROW_BACK, "Back")
+								 : TR(CRASH_ROW_NOT_NOW, "Not now"));
 		break;
 	}
 }
@@ -6502,6 +6533,9 @@ static void crash_select(uint16_t i, bool hold)
 			ui_svc_crash_clear();
 			ui_toast(TR(CRASH_TOAST_CLEARED, "Crash record cleared"));
 		}
+		break;
+	case CR_LINK:
+		ui_push(SCR_CRASH, 2);
 		break;
 	default:
 		ui_pop();
@@ -6607,7 +6641,44 @@ void ui_crash_tick(uint32_t now_ms)
 
 // Every tool keeps its number on every radio and build, so a key path (OK 6 7: Diagnostics; tests/hil/test_ui.py and the
 // user guide) is the same everywhere. A build without diagnostics skips 7, and one without satellite skips 9.
-enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_ROOMS, T_COUNT };
+#if CONFIG_VFO
+// The FM radio: the VFO in the broadcast band, where it was last there, else 88.1 MHz
+static uint32_t fm_last_hz = 88100000u;
+static void fm_radio_tune(void)
+{
+	const radio_view_t *v = ui_view();
+	if (v->vfo && v->bcast)
+		fm_last_hz = v->ch.rx_hz;
+	radio_req_vfo(true);
+	radio_req_vfo_set(fm_last_hz);
+}
+
+#if CONFIG_BCAST_FM
+// The FM radio key (JARFF): on the FM radio, back to the channel; else the FM radio, turning
+// broadcast FM on in Settings first when it is off, so one key does what Tools > FM radio and the setting do
+void ui_fm_radio_key(void)
+{
+	const radio_view_t *v = ui_view();
+	if (v->vfo && v->bcast) {
+		fm_last_hz = v->ch.rx_hz;
+		radio_req_vfo(false);
+		return;
+	}
+	if (!ui_svc_setting_get(UI_SET_BCAST_FM)) {
+		if (!ui_svc_setting_set(UI_SET_BCAST_FM, 1)) {
+			ui_toast(TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
+			return;
+		}
+		ui_apply_setting(UI_SET_BCAST_FM, 1);
+		ui_svc_apply(UI_SET_BCAST_FM, 1);
+	}
+	fm_radio_tune();
+}
+#endif
+#endif
+
+enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_ROOMS, T_FM_RADIO,
+	T_COUNT };
 
 // A tool this build doesn't have is left out of the list
 static bool tool_shown(uint16_t i)
@@ -6617,7 +6688,7 @@ static bool tool_shown(uint16_t i)
 		return offer_waiting();	// 0 on the keypad: only while another radio's zone waits
 #endif
 	return (i != T_DIAG || CONFIG_DIAG) && i != T_ZONE_OFFER && (i != T_SATELLITE || CONFIG_SATELLITE_TLE) &&
-	       (i != T_ROOMS || CONFIG_YSF);
+	       (i != T_ROOMS || CONFIG_YSF) && (i != T_FM_RADIO || (CONFIG_VFO && (feats() & UI_FEAT_BCAST)));
 }
 
 static uint16_t tools_last;	// the highest tool's number, found on each count (the list counts before the hint)
@@ -6664,7 +6735,7 @@ static void tools_item(uint16_t row, ui_item_t *it)
 					 TRN(TOOLS_ROW_USB_NETWORK, "USB network"), TRN(TOOLS_ROW_SFR, "Single-freq repeater"),
 					 TRN(TITLE_ROAMING, "Roaming"), TRN(TITLE_DIAGNOSTICS, "Diagnostics"), TRX(WORD_APRS, "APRS"),
 					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received"),
-					 TRN(WX_TITLE, "Rooms") };
+					 TRN(WX_TITLE, "Rooms"), TRN(TOOLS_ROW_FM_RADIO, "FM radio") };
 	uint16_t i = tools_row(row);
 	if (i >= T_COUNT)
 		return;
@@ -6773,6 +6844,19 @@ static void tools_select(uint16_t row, bool hold)
 #if CONFIG_YSF
 	case T_ROOMS: ui_rooms_open(); break;
 #endif
+#if CONFIG_VFO
+	case T_FM_RADIO: {
+		// The VFO in the broadcast band: where it was last there, else 88.1 MHz. Off in Settings: say where to turn
+		// it on
+		if (!ui_svc_setting_get(UI_SET_BCAST_FM)) {
+			ui_toast(TR(TOOLS_TOAST_FM_OFF, "FM broadcast is off in Settings"));
+			break;
+		}
+		fm_radio_tune();
+		ui_go_home();
+		break;
+	}
+#endif
 	default: break;
 	}
 }
@@ -6827,9 +6911,13 @@ static const tr_id_t n_backlight[] = { TRX(SET_VALUE_BACKLIGHT_5S_20S, "5s/20s")
 	TRN(SET_VALUE_BACKLIGHT_1M_DIM, "1m/dim"), TRN(SET_VALUE_BACKLIGHT_2M_DIM, "2m/dim"), TRN(VALUE_NEVER, "Never")
 };
 #if CONFIG_UI_COLOR
-static const int16_t v_theme[] = { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT };
+static const int16_t v_theme[] = { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT,
+	UI_THEME_NAVY, UI_THEME_AMBER, UI_THEME_TACTICAL, UI_THEME_OCEAN, UI_THEME_SLATE, UI_THEME_NIGHT_GREEN };
 static const tr_id_t n_theme[] = { TRN(SET_VALUE_THEME_DARK, "Dark"), TRN(SET_VALUE_THEME_LIGHT, "Light"),
-	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast"), TRN(SET_VALUE_THEME_NIGHT, "Night (red)") };
+	TRN(SET_VALUE_THEME_HIGH_CONTRAST, "High contrast"), TRN(SET_VALUE_THEME_NIGHT, "Night (red)"),
+	TRN(SET_VALUE_THEME_NAVY, "Navy"), TRN(SET_VALUE_THEME_AMBER, "Amber"), TRN(SET_VALUE_THEME_TACTICAL, "Tactical"),
+	TRN(SET_VALUE_THEME_OCEAN, "Ocean"), TRN(SET_VALUE_THEME_SLATE, "Slate"),
+	TRN(SET_VALUE_THEME_NIGHT_GREEN, "Night (green)") };
 static const int16_t v_accent[] = { UI_ACCENT_DEFAULT, UI_ACCENT_RED, UI_ACCENT_ORANGE, UI_ACCENT_YELLOW, UI_ACCENT_TEAL,
 				     UI_ACCENT_BLUE, UI_ACCENT_PURPLE, UI_ACCENT_PINK };
 static const tr_id_t n_accent[] = { TRN(VALUE_DEFAULT, "Default"), TRN(SET_VALUE_ACCENT_RED, "Red"),
@@ -6883,6 +6971,10 @@ static const int16_t v_keyfn_press[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_MONITO
 #if CONFIG_YSF
 					 KEYFN_YSF_ROOMS,
 #endif
+#if CONFIG_BCAST_FM && CONFIG_VFO
+					 KEYFN_FM_RADIO,
+#endif
+					 KEYFN_CH_UP, KEYFN_CH_DOWN, KEYFN_VOL_UP, KEYFN_VOL_DOWN,
 };
 static const tr_id_t n_keyfn_press[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN_VALUE_NOTHING, "Nothing"),
 	TRN(KEYFN_VALUE_MONITOR, "Monitor"), TRN(KEYFN_VALUE_TALK_TARGET, "Talk target"),
@@ -6909,6 +7001,11 @@ static const tr_id_t n_keyfn_press[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYF
 #if CONFIG_YSF
 					     TRN(WX_TITLE, "Rooms"),
 #endif
+#if CONFIG_BCAST_FM && CONFIG_VFO
+					     TRN(TOOLS_ROW_FM_RADIO, "FM radio"),
+#endif
+					     TRN(KEYFN_VALUE_CHANNEL_UP, "Channel up"), TRN(KEYFN_VALUE_CHANNEL_DOWN, "Channel down"),
+					     TRN(KEYFN_VALUE_VOLUME_UP, "Volume up"), TRN(KEYFN_VALUE_VOLUME_DOWN, "Volume down"),
 };
 static const int16_t v_keyfn_hold[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_TALK_TARGET, KEYFN_POWER, KEYFN_ZONE_UP,
 					KEYFN_ZONE_DOWN, KEYFN_SCAN, KEYFN_SCAN_SKIP, KEYFN_MONITOR_TOGGLE,
@@ -6929,6 +7026,10 @@ static const int16_t v_keyfn_hold[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_TALK_TA
 #if CONFIG_YSF
 					KEYFN_YSF_ROOMS,
 #endif
+#if CONFIG_BCAST_FM && CONFIG_VFO
+					KEYFN_FM_RADIO,
+#endif
+					KEYFN_CH_UP, KEYFN_CH_DOWN, KEYFN_VOL_UP, KEYFN_VOL_DOWN,
 };
 static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN_VALUE_NOTHING, "Nothing"),
 	TRN(KEYFN_VALUE_TALK_TARGET, "Talk target"), TRN(KEYFN_VALUE_POWER_LEVEL, "Power level"),
@@ -6954,6 +7055,11 @@ static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN
 #if CONFIG_YSF
 					    TRN(WX_TITLE, "Rooms"),
 #endif
+#if CONFIG_BCAST_FM && CONFIG_VFO
+					    TRN(TOOLS_ROW_FM_RADIO, "FM radio"),
+#endif
+					    TRN(KEYFN_VALUE_CHANNEL_UP, "Channel up"), TRN(KEYFN_VALUE_CHANNEL_DOWN, "Channel down"),
+					    TRN(KEYFN_VALUE_VOLUME_UP, "Volume up"), TRN(KEYFN_VALUE_VOLUME_DOWN, "Volume down"),
 };
 #endif
 static const int16_t v_updown[] = { 0, 1, 2 };
@@ -6983,6 +7089,14 @@ static const tr_id_t n_bcast_step[] = { TRX(VALUE_200_KHZ, "200 kHz"), TRX(VALUE
 static const int16_t v_dual_wait[] = { 500, 1000, 1500, 2000, 3000, 5000 };	// ms
 static const tr_id_t n_dual_wait[] = { TRX(VALUE_0_5_S, "0.5 s"), TRX(VALUE_1_S, "1 s"), TRX(VALUE_1_5_S, "1.5 s"),
 	TRX(VALUE_2_S, "2 s"), TRX(VALUE_3_S, "3 s"), TRX(VALUE_5_S, "5 s") };
+#endif
+#if CONFIG_P25
+static const int16_t v_p25tg[] = { UI_P25_TG_NAME, UI_P25_TG_NUMBER };
+static const tr_id_t n_p25tg[] = { TRN(VALUE_P25_TG_NAME, "Name"), TRN(VALUE_P25_TG_NUMBER, "Number") };
+#endif
+#if CONFIG_SCAN
+static const int16_t v_scanscr[] = { UI_SCAN_SCREEN_CHANNELS, UI_SCAN_SCREEN_PLAIN };
+static const tr_id_t n_scanscr[] = { TRN(VALUE_SCAN_CHANNELS, "Channels"), TRN(VALUE_SCAN_WORD, "Word only") };
 #endif
 static const int16_t v_autooff[] = { 0, 30, 60, 120 };
 static const tr_id_t n_autooff[] = { TRN(VALUE_OFF, "Off"), TRN(VALUE_30_MIN, "30 min"), TRX(VALUE_1_H, "1 h"),
@@ -7090,12 +7204,14 @@ static const set_item_t s_sigtones[] = {
 	ACTION(TRN(SIG_ROW_IDLE_STEPS, "Idle steps"), "signaling chain frequency length pitch channel free", SA_SIG_IDLE),
 };
 #endif
+static const int16_t v_style[] = { UI_STYLE_CLASSIC, UI_STYLE_STANDARD };
+static const tr_id_t n_style[] = { TRN(SET_VALUE_STYLE_CLASSIC, "Classic"), TRN(SET_VALUE_STYLE_STANDARD, "Standard") };
 static const set_item_t s_display[] = {
 	NUMBER(TRN(SET_LABEL_BRIGHTNESS, "Brightness"), "backlight", UI_SET_BRIGHTNESS, 10, 100, 10, "%"),
 	LIST(TRN(SET_LABEL_BACKLIGHT_DIM_OFF, "Backlight Dim/Off"), "timeout", UI_SET_BACKLIGHT_S, v_backlight,
 		n_backlight),
 #if CONFIG_UI_COLOR	// a radio whose only screen is monochrome has no colors to set: no rows for them
-	LIST(TRN(SET_LABEL_THEME, "Theme"), "contrast", UI_SET_THEME, v_theme, n_theme),
+	LIST(TRN(SET_LABEL_THEME, "Theme"), "contrast colors", UI_SET_THEME, v_theme, n_theme),
 	LIST(TRN(SET_LABEL_HIGHLIGHT_COLOR, "Highlight color"), "accent", UI_SET_ACCENT, v_accent, n_accent),
 	TOGGLE(TRN(SET_LABEL_FILLED_STATUS_BAR, "Filled status bar"), "top line", UI_SET_STRIP),
 #endif
@@ -7105,6 +7221,8 @@ static const set_item_t s_display[] = {
 	TOGGLE(TRN(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first"), "talk line label TG number Home",
 		UI_SET_LABEL_FIRST),
 #endif
+	// After the rows above, so they keep their places
+	LIST(TRN(SET_LABEL_SCREEN_STYLE, "Screen style"), "layout look classic", UI_SET_STYLE, v_style, n_style),
 	// Last, so the rows above keep their places; its search words are "language" in other languages, for a user who
 	// can't read the English
 	ACTION(TRN(SET_LABEL_LANGUAGE, "Language"), "idioma langue sprache lingua taal jezyk", SA_LANGUAGE),
@@ -7122,6 +7240,10 @@ static const set_item_t s_talk[] = {
 #if CONFIG_VFO && CONFIG_BCAST_FM
 	LIST(TRN(SET_LABEL_FM_BROADCAST_STEP, "FM broadcast step"), "VFO tuning radio station 200 kHz odd",
 		UI_SET_BCAST_STEP, v_bcast_step, n_bcast_step),
+#endif
+#if CONFIG_BCAST_FM
+	TOGGLE(TRN(SET_LABEL_FM_BROADCAST, "FM broadcast"), "radio station receiver 88 108 MHz emergency news",
+		UI_SET_BCAST_FM),
 #endif
 	NUMBER(TRN(SET_LABEL_MIC_GAIN, "Mic gain"), NULL, UI_SET_MIC_GAIN, 0, 10, 1, NULL),
 	TOGGLE(TRN(SET_LABEL_MIC_AGC, "Mic AGC"), "automatic gain level", UI_SET_MIC_AGC),
@@ -7142,6 +7264,18 @@ static const set_item_t s_talk[] = {
 #if CONFIG_SFR
 	LIST(TRN(SET_LABEL_SFR_CW_ID, "SFR CW ID"), "single frequency repeater morse callsign identify",
 		UI_SET_SFR_CWID, v_sfrcwid, n_sfrcwid),
+#endif
+	// Last, so the rows above keep their places. JARFF: 1 slower than before, 3 as before, 10 the fastest
+	NUMBER(TRN(SET_LABEL_SCAN_SPEED, "Scan speed"), "scan faster slower dwell", UI_SET_SCAN_SPEED, 1, 10, 1, NULL),
+	TOGGLE(TRN(SET_LABEL_ZONE_MEMORY, "Zone remembers channel"), "zone last channel return", UI_SET_ZONE_MEMORY),
+	TOGGLE(TRN(SET_LABEL_SCAN_TRUNK, "Scan trunked P25"), "scan trunk p25 control channel talkgroup", UI_SET_SCAN_TRUNK),
+#if CONFIG_P25
+	LIST(TRN(SET_LABEL_P25_TG, "P25 talkgroup shows"), "p25 talkgroup name number dual watch display", UI_SET_P25_TG,
+		v_p25tg, n_p25tg),
+#endif
+#if CONFIG_SCAN
+	LIST(TRN(SET_LABEL_SCAN_SCREEN, "Scan screen"), "scan display scanning word channels faster background",
+		UI_SET_SCAN_SCREEN, v_scanscr, n_scanscr),
 #endif
 };
 #if CONFIG_DMR && CONFIG_DMR_PRIVACY
@@ -7359,7 +7493,7 @@ static bool set_hidden(const set_item_t *s)
 	if (s->type != ST_ACTION && s->id == UI_SET_HANDSET_SPK)
 		return !(feats() & UI_FEAT_SPEAKER_SELECT);	// only a radio with a speaker besides its own
 #endif
-	if (s->type != ST_ACTION && s->id == UI_SET_BCAST_STEP)
+	if (s->type != ST_ACTION && (s->id == UI_SET_BCAST_STEP || s->id == UI_SET_BCAST_FM))
 		return !(feats() & UI_FEAT_BCAST);
 #if CONFIG_RX_EXT
 	if (s->type != ST_ACTION && s->id == UI_SET_RX_EXT)
@@ -7769,7 +7903,7 @@ static const char *set_why_not(const set_item_t *s)
 			TR(WHY_TONES_NOT_IN_BUILD, "Tones: not in this build") : NULL;
 	switch (s->id) {
 	case UI_SET_VOICE_PROMPTS:
-		return TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build");
+		return CONFIG_VOICE_PROMPTS ? NULL : TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build");
 	case UI_SET_TALK_PERMIT:
 		return CONFIG_DMR && CONFIG_BEEP ? NULL :
 			TR(WHY_PERMIT_TONE_NOT_IN_BUILD, "Talk permit tone: not in this build");
@@ -7807,6 +7941,8 @@ static const char *set_why_not(const set_item_t *s)
 		if (board.display != NULL && board.display->bpp == 1)
 			return TR(SET_WHY_COLOR_SCREENS_ONLY, "Colors are for color screens");
 		// Night shows red only: its highlight is always its own red (ui_screens.c accent_apply)
+		if (s->id == UI_SET_ACCENT && ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT_GREEN)
+			return TR(SET_WHY_NIGHT_GREEN_ONLY, "Night (green): green only");
 		return s->id == UI_SET_ACCENT && ui_svc_setting_get(UI_SET_THEME) == UI_THEME_NIGHT ?
 			TR(SET_WHY_NIGHT_RED_ONLY, "Night theme: red only") : NULL;
 	case UI_SET_MIC_GAIN:
@@ -7891,9 +8027,86 @@ static void set_store(const set_item_t *s, int32_t v)
 	if (ui_svc_setting_set(s->id, v)) {
 		ui_apply_setting(s->id, v);	// the ones the UI acts on itself
 		ui_svc_apply(s->id, v);		// and the ones other packages do
+	} else if (!ui_svc_codeplug_writable()) {
+		ui_toast(TR(TOAST_CP_WRITE_FIRST, TEXT_ALT_OPEN "Write a codeplug from the CPS first"
+			TEXT_ALT_NEXT "Write a codeplug first" TEXT_ALT_CLOSE));
 	} else {
 		ui_toast(TR(TOAST_SAVE_FAILED, "Couldn't save: try again"));
 	}
+}
+
+// JARFF: every Settings row as a codeplug key, so the Codeplug Editor sets what the menu does (key
+// CODEPLUG_KEY_MENU_BASE + the row's setting id, docs/spec/codeplug-settings.md 3.4). Rows with a key of their own
+// (the tones, broadcast FM, the signaling tones), the frequency trim (each radio's own) and the privacy key (a
+// secret) are left out
+static const set_item_t *menu_key_row(uint8_t id)
+{
+	switch (id) {
+	case UI_SET_CALL_END_TONE: case UI_SET_TOT_WARN_TONE: case UI_SET_BATTERY_TONE: case UI_SET_TX_DENY_TONE:
+	case UI_SET_BCAST_FM: case UI_SET_REF_TRIM: case UI_SET_PRIVACY_KEY:
+		return NULL;
+	default:
+		break;
+	}
+	if (id >= UI_SET_SIG_DMR && id <= UI_SET_SIG_STEP)
+		return NULL;
+	for (uint8_t g = 0; g < GROUPS; g++)
+		for (uint8_t i = 0; i < groups[g].count; i++)
+			if (groups[g].items[i].type != ST_ACTION && groups[g].items[i].id == id)
+				return &groups[g].items[i];
+	return NULL;
+}
+
+bool ui_menu_key_check(uint8_t id, int32_t v)
+{
+	const set_item_t *s = menu_key_row(id);
+	if (s == NULL)
+		return false;
+	switch (s->type) {
+	case ST_TOGGLE:
+		return v == 0 || v == 1;
+	case ST_NUMBER: {
+		int32_t lo, hi;
+		set_range(s, &lo, &hi);
+		return v >= lo && v <= hi;
+	}
+	case ST_LIST:
+		for (uint8_t k = 0; k < s->n; k++)
+			if (s->values[k] == v)
+				return true;
+		return false;
+	default:
+		return false;
+	}
+}
+
+// The keyed rows for the Codeplug Editor's catalog (tests/host/uiSim --catalog writes it): row once per row, in menu
+// order, then opt once per value of a list
+void ui_menus_catalog(void (*row)(const char *group, const char *label, uint8_t type, uint8_t id, int32_t lo, int32_t hi,
+				  int32_t step, const char *unit, uint8_t n),
+		      void (*opt)(int16_t value, const char *name))
+{
+	for (uint8_t g = 0; g < GROUPS; g++) {
+		for (uint8_t i = 0; i < groups[g].count; i++) {
+			const set_item_t *s = &groups[g].items[i];
+			if (s->type == ST_ACTION || menu_key_row(s->id) != s)
+				continue;
+			bool list = s->type == ST_LIST;
+			row(tr_en(groups[g].name), s->name == TR_NONE ? "" : tr_en(s->name), s->type, s->id,
+			    list ? 0 : s->min, list ? 0 : s->max, list ? 0 : s->step, list ? NULL : s->unit, list ? s->n : 0);
+			for (uint8_t k = 0; list && k < s->n; k++)
+				opt(s->values[k], tr_en(s->names[k]));
+		}
+	}
+}
+
+bool ui_menu_key_apply(uint8_t id, int32_t v)
+{
+	const set_item_t *s = menu_key_row(id);
+	if (s == NULL || !ui_menu_key_check(id, v) || ui_svc_setting_get(id) == v)
+		return false;
+	set_store(s, v);
+	return true;
 }
 
 static void group_select(uint16_t i, bool hold)
@@ -7919,6 +8132,10 @@ static void group_select(uint16_t i, bool hold)
 		set_store(s, !v);
 		break;
 	case ST_LIST: {
+		if (ui_style_classic() && !hold) {
+			ui_push(SCR_OPTPICK, (uint16_t)((ui_frame()->arg << 8) | (i & 0xFFu)));
+			return;
+		}
 		uint8_t k = 0;
 		while (k < s->n && s->values[k] != v)
 			k++;
@@ -8365,12 +8582,13 @@ static const ui_scr_def_t picker_screen = {
 
 // ======================= Scan: what to do with the channel that stopped it =======================
 
-static uint16_t scan_count(void) { return 3; }
+static uint16_t scan_count(void) { return 4; }
 
 static void scan_item(uint16_t i, ui_item_t *it)
 {
 	static const tr_id_t names[] = { TRN(SCAN_ROW_SKIP_FOR_NOW, "Skip channel for now"),
-		TRN(SCAN_ROW_STAY_HERE, "Stay here"), TRN(SCAN_ROW_ALWAYS_SKIP, "Always skip") };
+		TRN(SCAN_ROW_STAY_HERE, "Stay here"), TRN(SCAN_ROW_ALWAYS_SKIP, "Always skip"),
+		TRN(SCAN_ROW_PRIORITY, "Priority channel") };
 	str_copy(it->label, sizeof it->label, tr(names[i]));
 	item_num(it, (uint16_t)(i + 1u));
 	if (i == 2)
@@ -8385,10 +8603,14 @@ static void scan_select(uint16_t i, bool hold)
 		ui_toast(ui_svc_scan_skip() ? TR(SCAN_TOAST_SKIPPED_UNTIL_STOP, "Skipped until the scan stops") :
 			TR(SCAN_TOAST_NOTHING_TO_SKIP, "Nothing to skip yet"));
 	} else if (i == 1) {
-		ui_svc_scan(false);
+		ui_svc_scan_here();
 		ui_st.scanning = false;
 		ui_go_home();
 		ui_toast(TR(SCAN_TOAST_STOPPED_HERE, "Scan stopped here"));
+	} else if (i == 3) {
+		ui_go_home();
+		ui_toast(ui_svc_scan_priority() ? TR(SCAN_TOAST_PRIORITY_SET, "Priority channel saved") :
+			TR(SCAN_TOAST_PRIORITY_OFF, "Priority channel cleared"));
 	} else {
 		ui_toast(TR(SCAN_TOAST_LISTS_USE_QDMR, "Edit scan lists in qdmr"));
 	}
@@ -8396,7 +8618,7 @@ static void scan_select(uint16_t i, bool hold)
 
 static const ui_scr_def_t scan_screen = {
 	.name = "scan", .flags = SF_LIST | SF_NUMBERED | SF_FIELD, .prefix = TRN(WORD_SCAN, "Scan"),
-	.hint = TRN(HINT_1_3_PICK_BACK, "1-3 pick  Back"),
+	.hint = TRN(HINT_1_4_PICK_BACK, "1-4 pick  Back"),
 	.count = scan_count, .item = scan_item, .select = scan_select,
 };
 
@@ -8426,6 +8648,81 @@ static const ui_scr_def_t emergency_screen = {
 // ======================= Settings > Display > Language =======================
 // Every language a catalog exists for, each in its own name; one this image was built without is dimmed and says so
 // (the flasher builds it in, docs/user)
+
+#if CONFIG_UI_SETTINGS
+// ======================= Option picker (the Classic style): a settings row's values, one checked ==================
+// OK on a list row in the Classic style opens its values as check boxes, the one in use checked; OK picks one and
+// goes back, Back leaves it as it was. The Standard style steps through the values in place (group_select)
+
+static const set_item_t *opt_item(void)
+{
+	uint16_t a = ui_frame()->arg;
+	return (a >> 8) < GROUPS ? set_nth((uint8_t)(a >> 8), (uint8_t)(a & 0xFFu)) : NULL;
+}
+
+static uint16_t opt_count(void)
+{
+	const set_item_t *s = opt_item();
+	return s != NULL && s->type == ST_LIST ? s->n : 0;
+}
+
+static void opt_item_row(uint16_t i, ui_item_t *it)
+{
+	const set_item_t *s = opt_item();
+	if (s == NULL || i >= s->n)
+		return;
+	set_value_text(s, s->values[i], it->label, sizeof it->label);
+	it->flags |= UI_ITEM_CHECK;
+	if (ui_svc_setting_get(s->id) == s->values[i])
+		it->flags |= UI_ITEM_CHECKED;
+#if CONFIG_KEY_ASSIGN
+	if (s->id >= UI_SET_KEY_FIRST && s->id <= UI_SET_KEY_LAST && !ui_svc_key_offered(s->id, s->values[i]))
+		it->flags |= UI_ITEM_DIM;
+#endif
+}
+
+static void opt_select(uint16_t i, bool hold)
+{
+	(void)hold;
+	const set_item_t *s = opt_item();
+	if (s == NULL || i >= s->n)
+		return;
+#if CONFIG_KEY_ASSIGN
+	if (s->id >= UI_SET_KEY_FIRST && s->id <= UI_SET_KEY_LAST && !ui_svc_key_offered(s->id, s->values[i])) {
+		ui_toast(TR(KEYFN_WHY_NOT_ON_THIS_KEY, "Not on this key"));
+		return;
+	}
+#endif
+	set_store(s, s->values[i]);
+	ui_pop();
+}
+
+static void opt_enter(void)
+{
+	const set_item_t *s = opt_item();
+	ui_frame()->focus = 0;
+	if (s == NULL)
+		return;
+	int32_t v = ui_svc_setting_get(s->id);
+	for (uint8_t k = 0; k < s->n; k++)
+		if (s->values[k] == v)
+			ui_frame()->focus = k;
+}
+
+static const char *opt_title(void)
+{
+	const set_item_t *s = opt_item();
+	return s != NULL ? set_name(s, false) : "";
+}
+
+static const ui_scr_def_t optpick_screen = {
+	.name = "option", .flags = SF_LIST, .prefix = TR_NONE,
+	.hint = TRN(HINT_OK_BACK, "OK  Back"),
+	.count = opt_count, .item = opt_item_row, .select = opt_select, .enter = opt_enter, .title = opt_title,
+};
+#else
+#define optpick_screen	settings_screen
+#endif
 
 static uint16_t lang_list_count(void) { return lang_count(); }
 
@@ -8522,7 +8819,7 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #if CONFIG_POSITION
 	[SCR_FIXED_POS] = &ui_fixed_pos_screen,
 #endif
-	[SCR_VOLUME] = &volume_screen, [SCR_LANGUAGE] = &lang_screen,
+	[SCR_VOLUME] = &volume_screen, [SCR_LANGUAGE] = &lang_screen, [SCR_OPTPICK] = &optpick_screen,
 	[SCR_DMR_ID] = &dmr_id_screen,
 	[SCR_CP_FOREIGN] = &cpf_screen,
 #if CONFIG_YSF

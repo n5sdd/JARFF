@@ -9,10 +9,10 @@ body:
       value: |
         **Your radio may already be supported, planned, or requested.** Please check first:
 
-        - Planned radios: The **[All Radios](https://radiofoundry.org/radios/#:~:text=All%20Radios)** list on the RadioFoundry website.
-        - [Existing requests](https://github.com/radiofoundry/radiofoundry/issues?q=is%3Aissue+label%3A%22new+radio%22+is%3Aopen). If your radio is there, add a 👍 to that issue
+        - Planned radios: The **All Radios** list on the RadioFoundry website.
+        - [Existing requests](https://github.com/n5sdd/JARFF/issues?q=is%3Aissue+label%3A%22new+radio%22+is%3Aopen). If your radio is there, add a 👍 to that issue
 
-        Please share only facts and your own photos: no firmware, code, or disassembly ([why](https://github.com/radiofoundry/radiofoundry/blob/main/docs/CLEANROOM.md)).
+        Please share only facts and your own photos: no firmware, code, or disassembly ([why](https://github.com/n5sdd/JARFF/blob/main/docs/CLEANROOM.md)).
   - type: input
     id: radio
     attributes:

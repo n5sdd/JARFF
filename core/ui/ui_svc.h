@@ -91,7 +91,7 @@ bool ui_svc_mode(uint8_t mode);			// radio_mode_t: the VFO's mode (a channel's g
 static inline const char *ui_mode_name(uint8_t mode)
 {
 	return mode == RADIO_MODE_DMR ? "DMR" : mode == RADIO_MODE_P25 ? "P25" : mode == RADIO_MODE_NXDN ? "NXDN" :
-	       mode == RADIO_MODE_YSF ? "YSF" : "FM";
+	       mode == RADIO_MODE_YSF ? "YSF" : mode == RADIO_MODE_DSTAR ? "DSTR" : "FM";
 }
 // Copy to VFO: the channel on view into the VFO, which opens (CONFIG_VFO). Returns a radio_vfo_copy_t: VFO_COPY_OK
 // when the request went to the radio core, else why nothing changed
@@ -161,7 +161,9 @@ bool ui_svc_save_talk_target(uint32_t id, bool private_call);
 
 // --- Scan (radio-features). Whether a scan runs is radio_view_t.scan ---
 bool ui_svc_scan(bool on);			// on: the zone (in the VFO: the band); off: stop where it is
+void ui_svc_scan_here(void);	// ends the scan on the channel it is on (ui_svc_scan(false) goes back to the start)
 bool ui_svc_scan_skip(void);			// nuisance delete of the channel that stopped the scan
+bool ui_svc_scan_priority(void);	// toggle the channel as its zone's priority; true: now it is
 // Dual watch (docs/ux/dual-watch.md): two channels, each a channel of any zone or the VFO. ref[sel] is the selected
 // one: PTT transmits on it (and the watch goes on after), keys and quick settings act on it. NULL refs stop the
 // watch on the selected one. False: the radio can't watch this pair (today's radio core: two channels of one zone)
@@ -187,6 +189,7 @@ typedef struct {
 	char src_name[24];
 	bool ysf;		// src_name is a YSF callsign
 	uint8_t ysf_sub;	// ... what the call is (RADIO_YSF_SUB_*)
+	bool p25;		// a P25 call: dst its talk group or unit, src_name the talk group's text as the home screen gives it
 	bool gps_range;
 	uint32_t gps_dist_m;
 	uint16_t gps_bearing;
@@ -502,12 +505,33 @@ typedef enum {
 	// Our position sent in YSF DN calls 0 / 1 (Settings > Location and quick settings, CONFIG_YSF; the position
 	// service's, as UI_SET_POS_DMR_CALLS)
 	UI_SET_POS_YSF_CALLS,
+	// The screen style, UI_STYLE_* (Settings > Display; settings_t.ui_look bit 7): 0 Classic, 1 Standard. Last, so
+	// the ids before it keep their numbers; the stub keeps it beside its RAM table
+	UI_SET_STYLE,
+	// The broadcast FM receiver on or off (Settings > Talk & listen; settings_t.ui_look bit 6, and the codeplug's key
+	// CODEPLUG_KEY_BCAST_FM, which a written codeplug applies over it: ui_svc_bcast_poll)
+	UI_SET_BCAST_FM,
+	// Scan speed, 1-10 (JARFF; settings_t.scan_speed, radio_scan_speed_set)
+	UI_SET_SCAN_SPEED,
+	// Switching zones comes back to the zone's last channel (JARFF; settings_t.zone_memory_off)
+	UI_SET_ZONE_MEMORY,
+	// A zone scan visits P25 trunked channels' control channels (JARFF; settings_t.scan_trunk_off)
+	UI_SET_SCAN_TRUNK,
+	// What a P25 call shows for its talkgroup, UI_P25_TG_* (JARFF v0.2.9; settings_t.p25_tg_number):
+	// the home screen keeps the caller's ID beside it, dual watch shows the talkgroup alone
+	UI_SET_P25_TG,
+	// The Home screen during a scan, UI_SCAN_SCREEN_* (JARFF v0.9.12; settings_t.scan_speed bit 7)
+	UI_SET_SCAN_SCREEN,
 	UI_SET_COUNT
 } ui_setting_t;
 
 // The value of UI_SET_SIG_STEP: the frequency in bits 0-11, the length in 10 ms units in 12-18, the step in 19-22, the event in 23-24
 #define UI_SIG_STEP(ev, k, hz, ms)	((int32_t)(((hz) & 0xFFFu) | ((((ms) / 10u) & 0x7Fu) << 12) | (((k) & 15u) << 19) | (((ev) & 3u) << 23)))
 
+// UI_SET_SCAN_SCREEN values
+enum { UI_SCAN_SCREEN_CHANNELS, UI_SCAN_SCREEN_PLAIN };
+// UI_SET_P25_TG values
+enum { UI_P25_TG_NAME, UI_P25_TG_NUMBER };
 // UI_SET_ACCENT values: the theme's own highlight (blue), or one of seven. Color displays only
 enum {
 	UI_ACCENT_DEFAULT, UI_ACCENT_RED, UI_ACCENT_ORANGE, UI_ACCENT_YELLOW, UI_ACCENT_TEAL, UI_ACCENT_BLUE,
@@ -518,6 +542,9 @@ bool ui_svc_setting_set(uint8_t id, int32_t value);
 // The RAM table behind the stub (defaults until set): for the settings no package stores
 int32_t ui_svc_ram_get(uint8_t id);
 bool ui_svc_ram_set(uint8_t id, int32_t value);
+// Whether the radio can write its codeplug (JARFF): false for another firmware's codeplug, which
+// the radio only reads; a codeplug written from the Codeplug Editor fixes it
+bool ui_svc_codeplug_writable(void);
 // A setting has its value (at start-up for every one, then on each change): hand it to the package that acts on it
 // (the radio core's radio_settings_t for time-out, key beeps, backlight, battery saver)
 void ui_svc_apply(uint8_t id, int32_t value);
@@ -561,6 +588,18 @@ typedef struct {
 } ui_event_t;
 // The owner's two boot screen lines from the codeplug (storage-cps); empty strings when there are none
 void ui_svc_boot_text(char line1[17], char line2[17]);
+// The startup picture the Codeplug Editor stored (codeplug/boot_image.h): false when there is none. Its pixel rows,
+// row by row: (w + 1) / 2 bytes each, the left pixel in the high nibble, a palette index
+typedef struct {
+	uint16_t w, h;
+	uint8_t colors, flags;	// flags: UI_BOOT_IMAGE_TEXT, the boot text and version over its bottom
+	uint16_t palette[16];
+	uint32_t pixels;
+} ui_boot_image_t;
+#define UI_BOOT_IMAGE_TEXT	0x01u
+#define UI_BOOT_IMAGE_NO_FOOT	0x02u	// with TEXT: no board and version line, the picture has its room (v0.4.4)
+bool ui_svc_boot_image(ui_boot_image_t *out);
+bool ui_svc_boot_image_row(const ui_boot_image_t *bi, uint16_t row, uint8_t *out);
 // The codeplug's name fields (Settings > My radio): the radio name (8 characters; APRS takes its first word as the
 // callsign) and the two boot screen lines (16 each). Set is a storage job: false while another one is pending
 enum { UI_NAME_RADIO, UI_NAME_BOOT1, UI_NAME_BOOT2, UI_NAME_YSF_CALL, UI_NAME_COUNT };	// YSF_CALL: CONFIG_YSF
@@ -577,6 +616,16 @@ void ui_svc_poll(void);
 // Every UI pass: the side key assignment follows a codeplug a CPS wrote, and a change made in Settings goes to the
 // codeplug (CONFIG_KEY_ASSIGN)
 void ui_svc_keys_poll(void);
+// Every UI pass: a codeplug written with the broadcast FM key sets the radio's own copy (UI_SET_BCAST_FM)
+void ui_svc_bcast_poll(void);
+// JARFF: the Settings rows as codeplug keys (CODEPLUG_KEY_MENU_BASE + id). ui_menu_key_check: the row
+// is keyed and takes v; ui_menu_key_apply: sets it as the menu would (true when it changed). Every UI pass,
+// ui_svc_menu_keys_poll applies a written codeplug's keys and, a few seconds after a setting changes on the radio,
+// writes the new value over a key the codeplug holds, so a CPS read shows it and the last change wins
+bool ui_menu_key_check(uint8_t id, int32_t v);
+bool ui_menu_key_apply(uint8_t id, int32_t v);
+void ui_svc_menu_keys_poll(void);
+void ui_svc_menu_key_changed(uint8_t id);
 // A home key's event (ACT_HOME_KEY_n, board.home_keys): the action it does now, its function on Home (home true) or
 // the key's own action elsewhere; ACT_NONE for nothing. Any other action comes back as it is (CONFIG_KEY_ASSIGN)
 uint8_t ui_svc_home_key(uint8_t action, uint8_t gesture, bool home);

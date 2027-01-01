@@ -18,7 +18,7 @@ IMPORTS
 rfoundryMIB MODULE-IDENTITY
     LAST-UPDATED "202611020000Z"
     ORGANIZATION "The RadioFoundry Authors"
-    CONTACT-INFO "https://github.com/RadioFoundry"
+    CONTACT-INFO "RadioFoundry"
     DESCRIPTION
         "Objects and notifications of a radio running RadioFoundry firmware: identity, power, the channel and
         the DMR call state, the DMR data service, the USB network link, temperature sensors and the agent's own

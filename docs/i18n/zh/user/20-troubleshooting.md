@@ -74,10 +74,10 @@ tools/rfoundry_debug.py storage claim --out ~/rfoundry-backup    # 保存该区�
 
 ## 获取帮助
 
-请在 Facebook 的 [RadioFoundry 社区群组](https://www.facebook.com/groups/radiofoundry/)提问：其他用户和开发者会在那里回答问题、协助安装并发布消息。网页安装器会在每条错误信息下方链接该群组和 GitHub issues。
+请在 Facebook 的 [RadioFoundry 社区群组](https://github.com/n5sdd/JARFF/issues/new/choose)提问：其他用户和开发者会在那里回答问题、协助安装并发布消息。网页安装器会在每条错误信息下方链接该群组和 GitHub issues。
 
 ## 报告问题
 
-请在[项目仓库](https://github.com/radiofoundry/radiofoundry/issues/new/choose)中提交 issue。请附上固件版本（**设置 > 我的电台 > 关于**）、电台型号、你做了什么、期望什么以及发生了什么。截图会有帮助：`tools/rfoundry_debug.py screenshot -o screen.png` 可通过 USB 保存一张。
+请在[项目仓库](https://github.com/n5sdd/JARFF/issues/new/choose)中提交 issue。请附上固件版本（**设置 > 我的电台 > 关于**）、电台型号、你做了什么、期望什么以及发生了什么。截图会有帮助：`tools/rfoundry_debug.py screenshot -o screen.png` 可通过 USB 保存一张。
 
 如果电台自行重启，请查看**设置 > 高级 > 崩溃日志**（[设置](17-settings.md#crash-log)）并把其内容复制到 issue 中。开发者可用 `tools/rfoundry_debug.py crash` 获取完整记录。

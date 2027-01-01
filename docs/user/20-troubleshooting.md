@@ -86,18 +86,17 @@ Developers get the same and more over USB with `tools/rfoundry_debug.py diag` an
 
 ## Getting help
 
-Ask in the [RadioFoundry community group](https://www.facebook.com/groups/radiofoundry/) on Facebook: other users and
-the developers answer questions there, help with installs and post news. The web installer links the group and the
-GitHub issues under every error message.
+Send the fork's maintainer what you did, what you expected and what happened, with the support info from the Support page
+(Download support info, or a photo of Settings > My radio > About).
 
 ## Reporting a problem
 
-Open an issue in the [project repository](https://github.com/radiofoundry/radiofoundry/issues/new/choose). Include the firmware version (**Settings > My radio > About**), the radio
+Open an issue in the [project repository](https://github.com/n5sdd/JARFF/issues/new/choose). Include the firmware version (**Settings > My radio > About**), the radio
 model, what you did, what you expected and what happened. A screenshot helps: `tools/rfoundry_debug.py screenshot -o
 screen.png` saves one over USB.
 
 If the radio restarted by itself, look at **Settings > Advanced > Crash log** ([Settings](17-settings.md#crash-log))
-and copy its lines into the issue. Developers get the whole record with `tools/rfoundry_debug.py crash`.
+and attach a photo of it to the report on GitHub.
 
 For gaps in received digital speech, include the mode, signal strength and whether they occur throughout the call or
 only at its beginning or end.

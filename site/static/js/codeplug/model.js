@@ -121,6 +121,18 @@ export function assignNumbers(list, max) {
 	}
 }
 
+// The channel list renumbered in zone order: the first zone's channels 1 up in their order, then the next zone's that
+// aren't numbered yet, and so on; channels in no zone after them in their old order
+export function renumberByZones(m) {
+	const order = [];
+	const seen = new Set();
+	for (const z of m.zones) for (const c of z.channels) if (typeof c === "object" && c && !seen.has(c)) { seen.add(c); order.push(c); }
+	const rest = m.channels.filter((c) => !seen.has(c)).sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9));
+	const all = [...order.filter((c) => m.channels.includes(c)), ...rest];
+	all.forEach((c, i) => (c.number = i + 1 <= LIMITS.channels ? i + 1 : null));
+	m.channels.splice(0, m.channels.length, ...all);
+}
+
 export function numberAll(m) {
 	assignNumbers(m.channels, LIMITS.channels);
 	assignNumbers(m.contacts, LIMITS.contacts);
@@ -289,7 +301,10 @@ export function remove(m, table, items) {
 // broadcast FM, played on the broadcast receiver. The frequency decides; the codeplug stores an FM channel. A radio
 // without the receiver for one hears nothing there, and none transmits there. "air", "bcast" or null
 export const AIR_HZ = [108000000, 137000000], BCAST_HZ = [65000000, 108000000];
+// CB, received in AM on the DM-32UV (JARFF: core/radio/radio_am.c), receive only everywhere
+export const CB_HZ = [26960000, 27410000];
 export function listenBand(hz) {
+	if (hz >= CB_HZ[0] && hz < CB_HZ[1]) return "cb";
 	if (hz >= AIR_HZ[0] && hz < AIR_HZ[1]) return "air";
 	if (hz >= BCAST_HZ[0] && hz < BCAST_HZ[1]) return "bcast";
 	return null;
@@ -378,4 +393,33 @@ export function validate(m, { bands = null, features = null } = {}) {
 	}
 	validateModes(m, err, warn, { features, baseNames: () => (m.base ? channelNames(m.base.bytes) : new Map()) });
 	return out;
+}
+
+// Channel names made unique (JARFF): a channel whose name another one already has becomes the
+// name shortened to fit with a count, "Name(2)", "Name(3)", within the radio's 16 bytes. only: the channels that may be
+// renamed (a Set, the ones a change just added), the others keeping theirs; null: every later duplicate (the Problems
+// tab's fix). Returns how many were renamed; they stay editable on the Channels tab
+export function uniqueChannelNames(m, only = null) {
+	const may = (c) => !only || only.has(c);
+	const taken = new Set(m.channels.filter((c) => only && !may(c)).map((c) => c.name));
+	let renamed = 0;
+	for (const c of m.channels) {
+		if (!may(c)) continue;
+		if (c.name && taken.has(c.name)) {
+			const base = c.name.replace(/\(\d+\)$/, "").trimEnd();
+			for (let n = 2; n < 1000; n++) {
+				const tail = `(${n})`;
+				let b = base;
+				while (b && nameBytes(b + tail) > LIMITS.name) b = b.slice(0, -1);
+				const cand = b.trimEnd() + tail;
+				if (!taken.has(cand) && !m.channels.some((o) => o !== c && o.name === cand)) {
+					c.name = cand;
+					renamed++;
+					break;
+				}
+			}
+		}
+		taken.add(c.name);
+	}
+	return renamed;
 }

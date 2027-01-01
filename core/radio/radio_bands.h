@@ -26,4 +26,19 @@ static inline bool radio_listen_band(uint32_t hz)
 	return false;
 }
 
+// The amateur bands a P25 transmission may use (United States, 47 CFR 97.301): 2 m, 1.25 m and 70 cm. P25 is the
+// public safety and government mode: outside these bands a P25 channel, conventional or trunked, is receive only on
+// this firmware, whatever the codeplug or the system says
+#define RADIO_HAM_2M_LO		144000000u
+#define RADIO_HAM_2M_HI		148000000u
+#define RADIO_HAM_125_LO	222000000u
+#define RADIO_HAM_125_HI	225000000u
+#define RADIO_HAM_70CM_LO	420000000u
+#define RADIO_HAM_70CM_HI	450000000u
+static inline bool radio_ham_band(uint32_t hz)
+{
+	return (hz >= RADIO_HAM_2M_LO && hz <= RADIO_HAM_2M_HI) || (hz >= RADIO_HAM_125_LO && hz <= RADIO_HAM_125_HI) ||
+	       (hz >= RADIO_HAM_70CM_LO && hz <= RADIO_HAM_70CM_HI);
+}
+
 #endif

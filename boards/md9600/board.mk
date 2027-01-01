@@ -27,3 +27,6 @@ BOARD_DIRS := boards/md9600 drivers/display/st7567 drivers/flash/spi_nor drivers
 	drivers/gps/nmea_line drivers/gps/gps_rx platform/stm32f4/gps_uart drivers/rf/subaudio
 # APRS receives FM audio from the audio tap's stream (Makefile BOARD_APRS_TAP)
 BOARD_APRS_TAP := y
+
+# JARFF: the radio task's deepest chain is 48 bytes deeper with the fork's additions
+MCU_DEFS   += -DRADIO_TASK_STACK=792

@@ -29,7 +29,7 @@ _Static_assert(SETTINGS_PAGES <= SETTINGS_PAGES_MAX, "settings_t outgrew its pag
 _Static_assert(sizeof(settings_t) % 4 == 0, "settings_t has tail padding");
 _Static_assert(offsetof(settings_t, dual_b) == SETTINGS_PAGE_BYTES, "page 1 starts at its first field");
 _Static_assert(offsetof(settings_t, ref_trim_ppb) % 2 == 0, "ref_trim_ppb is aligned");
-_Static_assert(sizeof(settings_t) == 412, "settings_t changed size: update docs/spec/settings-store.md 3 and this");
+_Static_assert(sizeof(settings_t) == 928 - 4 * (128 - SETTINGS_ZONE_LAST), "settings_t changed size: update docs/spec/settings-store.md 3 and this");
 
 static settings_t live;			// under the quick lock
 static settings_t saved;		// what the newest record holds (or the defaults)
@@ -71,6 +71,7 @@ void settings_defaults(settings_t *s)
 	s->vfo2_ts = 1;
 	s->satellite_index = SETTINGS_UNSET8;
 	s->power_levels = board.power_count;
+	s->ui_look = 0u;		// the dark theme (in theme) and the Classic screen style
 }
 
 // Power levels stored against another level count (an older record, or a board whose levels changed) may name a
@@ -435,25 +436,22 @@ static bool save(const settings_t *s)
 
 static bool save_now(void)
 {
-	settings_t copy;
+	static settings_t copy;	// not on the stack (about 1 KB); the storage lock makes it one saver's at a time
 
+	storage_lock();
 	storage_quick_lock();
 	copy = live;
 	bool need = dirty;
 	storage_quick_unlock();
-	if (!need) {
-		return true;
-	}
-	if (!have_flash) {
-		return false;
-	}
-	if (!save(&copy)) {
-		return false;
+	if (!need || !have_flash || !save(&copy)) {
+		storage_unlock();
+		return !need;
 	}
 	storage_quick_lock();
 	saved = copy;
 	dirty = memcmp(&live, &saved, sizeof(live)) != 0;	// changed again meanwhile: saved later
 	storage_quick_unlock();
+	storage_unlock();
 	return true;
 }
 

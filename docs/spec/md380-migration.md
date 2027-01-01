@@ -3,7 +3,7 @@
 # MD-380 migration from stock firmware
 
 How `tools/md380_migrate.py` moves a TYT MD-380, MD-390 or Retevis RT3 from its stock firmware to RadioFoundry and keeps the codeplug and the DMR ID database. The user guide is
-[Moving from stock MD-380 firmware](../user/18-moving-from-stock-md380.md).
+Moving from stock MD-380 firmware.
 
 The codeplug conversion uses qdmr's command line tool `dmrconf` as an external program. qdmr is GPL: RadioFoundry runs it,
 reads its manual and `--help`, and contains none of its code. Facts below marked (T) were tested with dmrconf

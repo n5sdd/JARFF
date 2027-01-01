@@ -3,7 +3,7 @@
 # Programming the Radio
 
 The codeplug holds the channels, zones, contacts, RX group lists, the DMR ID database and your DMR ID. Edit it with the
-**Codeplug Editor** on the project's web site, [radiofoundry.org](https://radiofoundry.org/codeplug/index.html). It runs
+**Codeplug Editor** that comes with this package. It runs
 in a Chromium-based browser (Chrome, Edge, Opera), needs nothing installed, and works with every RadioFoundry radio,
 over USB or over the programming cable. qdmr, the free codeplug editor, is an alternative.
 
@@ -20,6 +20,9 @@ back in the others. How each radio is wired for this is in the [Radio reference]
 
 Open **Codeplug Editor** in the site's menu. It reads and writes the radio from the browser. Nothing is sent to a
 server: files, the codeplug and your RadioID API key stay on your computer.
+
+On the **Radio Menu** tab, select a category to open its settings below the list. The categories stay in place, and the
+arrow beside the open one points down. Select the category again to close the settings.
 
 ### Reading and writing the radio
 

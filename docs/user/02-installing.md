@@ -2,8 +2,8 @@
 
 # Installing
 
-The recommended way to install RadioFoundry, update it, back up a radio and restore it is the **web installer** on the
-project's web site, [radiofoundry.org](https://radiofoundry.org/flash/index.html). It runs in a Chromium-based browser
+The recommended way to install RadioFoundry, update it, back up a radio and restore it is the **web installer** that comes
+with this package. It runs in a Chromium-based browser
 (Chrome, Edge) and needs nothing installed. The files you load into it never leave your computer. Nothing here changes
 the radio's calibration.
 
@@ -34,17 +34,13 @@ backup. The web installer's own backup (below) holds it too.
 
 ## Install with the web installer
 
-Open the [web installer](https://radiofoundry.org/flash/index.html), choose **Install**, and follow the steps (a radio
+Open the web installer, choose **Install**, and follow the steps (a radio
 that runs RadioFoundry already: [Updating RadioFoundry](#updating-radiofoundry)):
 
 1. **Radio.** Pick your radio.
-2. **Build.** Pick **Full** (every feature the radio supports), **Amateur**, **Commercial**, or **Custom** to choose
-   features one by one. Features the radio can't have are marked. A custom build is made when you continue and takes
-   under a minute. When your browser asks for a language the radio can show but the build leaves out, the page offers
-   to include it (Settings > Display > Language on the radio, [Settings](17-settings.md)). **Radio language** picks
-   the language the radio starts in, preset to the page's language when the build has it. Picking a language the
-   build leaves out adds it to the build. You can change it on the radio later. A build too big for the radio says
-   by how much: turn some features off in **Custom**, or pick a smaller build, and build again.
+2. **Firmware.** Select **Use This Firmware**. The package holds one firmware build for each radio, with every feature
+   the radio has room for. The MD-380 asks for its band (UHF or VHF) first, and the MD-UV380 asks whether the radio is
+   5 W or 10 W, because each needs its own firmware.
 3. **Current firmware.** Say what the radio runs now:
 
    | Choice | When |

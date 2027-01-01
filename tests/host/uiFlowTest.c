@@ -710,7 +710,9 @@ static const flow_t flows[] = {
 	{ "11 dual watch: Copy to VFO, B the VFO", "quick 7 ctx 1 vfokey ctx 1", "quick 4 wait:1000",
 	  "dual=1 sel=A avfo=1 apos=2 bvfo=1 bpos=1", 2, false },
 	// The A/B key only switches; off, it says how to start
-	{ "11 dual watch: A/B with the watch off", "", "abkey", "dual=0 pos=3 toast=Turn_on_dual_watch_first", 1, false },
+	// JARFF: with the watch off, A/B starts it (a field test: "Turn on dual watch first" left the
+	// user with no way in sight)
+	{ "11 dual watch: A/B with the watch off starts it", "", "abkey", "dual=1", 1, false },
 	// The zone keys move the selected channel to another zone; the watch goes on
 	{ "11 dual watch: next zone moves A", "quick 7 ctx 3 5 ok", "zone+", "dual=1 sel=A azone=1 apos=1 bzone=0 bpos=5 toast=A_zone:_Simplex", 1, false },
 	{ "11 dual watch: previous zone moves B", "quick 7 ctx 3 5 ok ctx 1", "zone-", "dual=1 sel=B bzone=2 bpos=1 azone=0 apos=3", 1, false },
@@ -1076,7 +1078,7 @@ static const flow_t flows[] = {
 	{ "S privacy key needs a type", "ok 7 4 down", "ok", "toast=Pick_a_key", 1, false },
 #endif
 	{ "S number typed", "", "ok 7 3 down down ok 3 ok", "sq=5 set12=3", 8, false },
-	{ "S voice prompts not built", "ok 7 1 down down down down down down down down down", "ok", "toast=Voice_prompts", 1, false },
+	{ "S voice prompts switch", "ok 7 1 down down down down down down down down down", "ok", "screen=group", 1, false },
 	{ "S mode tile in the VFO", "ok 4 up ok", "quick 4", "toast=VFO:_DMR mode=dmr temporary=0 vfo=1", 2, false },
 	{ "S Copy to VFO key", "", "copykey", "vfo=1 screen=home toast=Copied_to_VFO", 1, false },
 	{ "S Copy to VFO key, long press", "", "long:copykey", "vfo=1 toast=Copied_to_VFO", 1, false },
@@ -1308,6 +1310,11 @@ static const flow_t flows[] = {
 	// The crash log and its report (docs/spec/crash-log.md): Settings > Advanced > Crash log, after the restart
 	{ "C crash log from Advanced", "crash:on", "ok 7 up ok down down down " ADV_BELOW_DIAG "down ok", "screen=crash shows=Fault_3 shows=Crash_Log crash_seen=1",
 	  9 + ADV_BELOW_DIAG_N, false },
+	{ "C crash: GitHub link", "crash:on ok 7 up ok down down down " ADV_BELOW_DIAG "down ok", "1",
+	  "screen=crash shows=github.com/n5sdd", 1, false },
+	{ "C crash: cleared", "crash:on ok 7 up ok down down down " ADV_BELOW_DIAG "down ok", "2", "crash_have=0 shows=No_crash_recorded", 1, false },
+	{ "C crash: nothing to clear", "ok 7 up ok down down down " ADV_BELOW_DIAG "down ok", "2", "toast=none shows=No_crash_recorded", 1, false },
+#if CONFIG_CRASH_REPORT
 	{ "C crash: Off neither asks nor sends", "crash:on wait:2500", "", "screen=home crash_sends=0 crash_seen=0", 0, false },
 	{ "C crash: Ask prompts after the restart", "crash:ask wait:2500", "", "screen=crash shows=USA?",
 	  0, false },
@@ -1339,6 +1346,7 @@ static const flow_t flows[] = {
 	  false },
 	{ "C crash: a seen record isn't asked about", "crash:ask ok 7 up ok down down down " ADV_BELOW_DIAG "down ok long:back wait:2500", "",
 	  "screen=home crash_sends=0", 0, false },
+#endif
 	// Digit keys while transmitting (#37)
 	{ "T FM transmitting: a digit does nothing (#37)", "down pttdown", "5", "screen=home toast=none", 1, false },
 	{ "T FM transmitting: a held digit does nothing (#37)", "down pttdown", "long:5", "screen=home toast=none", 1, false },
@@ -1530,10 +1538,24 @@ static const flow_t flows_mono[] = {
 // DM-1701 key map only: the top side key, long waits
 static const flow_t flows_k[] = {
 	LONG_MESSAGE_FLOWS
+#if CONFIG_UI_COLOR
+	// The Classic style (Settings > Display > Screen style): a list row opens its values as check boxes
+	{ "S Classic: a list row opens the picker", "style:classic", "ok 7 2 down down ok",
+	  "screen=option focus=Dark shows=Return", 6, false },
+	{ "S Classic: OK picks and goes back", "style:classic", "ok 7 2 down down ok down ok",
+	  "screen=group set7=1", 8, false },
+	{ "S Classic: BACK leaves the value", "style:classic", "ok 7 2 down down ok up back",
+	  "screen=group set7=0", 8, false },
+	{ "S Classic: Screen style back to Standard", "style:classic", "ok 7 2 down down down down down down down down ok down ok",
+	  "screen=group set165=1", 14, false },
+#endif
+	{ "S Classic: Home centers the channel", "style:classic", "", "screen=home centered=COUNTY", 0, false },
+	{ "S Classic: a DMR call stays on Home", "style:classic", "rx:3148123,3100,g wait:400",
+	  "screen=home shows=3148123 centered=COUNTY", 0, false },
 	// Dual watch on the side keys: SK2 is A/B pressed, Dual watch held; P1 / P2 (zones) and the knob act on the
 	// selected channel
 	{ "11 dual watch: SK2 pressed is A/B", "quick 7 ctx 3 5 ok", "sk2", "dual=1 sel=B", 1, false },
-		{ "11 dual watch: SK2 pressed with the watch off", "", "sk2", "dual=0 toast=Turn_on_dual_watch_first", 1, false },
+		{ "11 dual watch: SK2 pressed with the watch off starts it", "", "sk2", "dual=1", 1, false },
 		{ "11 dual watch: SK2 held starts it", "quick 7 ctx 3 5 ok back back", "long:sk2", "dual=1 sel=A bpos=5", 1, false },
 		{ "11 dual watch: SK2 held stops it", "quick 7 ctx 3 5 ok", "long:sk2", "dual=0", 1, false },
 		{ "11 dual watch: P2 moves the selected", "quick 7 ctx 3 5 ok", "user4", "dual=1 azone=1", 1, false },
@@ -1584,10 +1606,24 @@ static const flow_t flows_k[] = {
 	// (Rooms is the last function in a build with YSF)
 	{ "K top key hold: Rooms last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=23 shows=Rooms",
 	  1, false },
-	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
+#if CONFIG_BCAST_FM && CONFIG_VFO
+	// FM radio after Rooms (JARFF)
+	{ "K top key hold: FM radio last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=24", 1, false },
+	{ "K top key hold: Volume down last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=28", 1, false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
 	  false },
 #else
-	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
+	{ "K top key hold: Volume down last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=28", 1, false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
+	  false },
+#endif
+#elif CONFIG_BCAST_FM && CONFIG_VFO
+	{ "K top key hold: Volume down last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=28", 1, false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
+	  false },
+#else
+	{ "K top key hold: Volume down last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=28", 1, false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
 	  false },
 #endif
 	{ "K top key hold: TG name / number after call back", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok",
@@ -2094,7 +2130,7 @@ static void about_checks(void)
 			lang_set(l);
 			if (sim_run("ok 7 up ok ok wait:200", err, sizeof err)) {
 				for (int i = 0; i < 40 && !last; i++) {
-					where = where || sim_run("expect:shows=github.com/radiofoundry", err, sizeof err);
+					where = where || sim_run("expect:shows=github.com/n5sdd", err, sizeof err);
 					last = sim_run("expect:shows=DVSI", err, sizeof err);
 					sim_run("down", err, sizeof err);
 				}
@@ -2520,7 +2556,7 @@ static void title_row_checks(void)
 #if CONFIG_UI_COLOR
 // The night theme lets nothing but red reach the eye: every pixel of these screens, on every color display class and
 // whatever the highlight color, has no green or blue (GPS systems and the emergency screen included)
-static void night_checks(void)
+static void hue_checks(const char *theme, uint16_t off_mask, const char *what)
 {
 	static const char *const scripts[] = {
 		"", "strip:off", "rx:9991234,91,g,Q1ABC_Joe", "pttdown", "quick", "long:quick 5", "ok 5", "ok 7 2",
@@ -2532,9 +2568,9 @@ static void night_checks(void)
 			continue;
 		for (size_t i = 0; i < sizeof scripts / sizeof scripts[0]; i++) {
 			sim_reset(&sim_geoms[g], SIM_MAP_K);
-			snprintf(buf, sizeof buf, "color:teal theme:night %s", scripts[i]);
+			snprintf(buf, sizeof buf, "color:teal theme:%s %s", theme, scripts[i]);
 			if (!sim_run(buf, err, sizeof err)) {
-				printf("FAIL night [%s] \"%s\": %s\n", sim_geoms[g].name, scripts[i], err);
+				printf("FAIL %s [%s] \"%s\": %s\n", theme, sim_geoms[g].name, scripts[i], err);
 				fails++;
 				continue;
 			}
@@ -2543,19 +2579,26 @@ static void night_checks(void)
 				for (int x = 0; x < gfx_width(); x++) {
 					color_t c = gfx_get_pixel(x, y);
 					lit += c != 0;
-					if ((c & 0x07FFu) != 0 && bad++ == 0) {
+					if ((c & off_mask) != 0 && bad++ == 0) {
 						bx = x;
 						by = y;
 					}
 				}
 			if (bad > 0 || lit == 0) {
-				printf("FAIL night [%s] \"%s\": %d pixels not red (first %d,%d: %04x), %d lit\n", sim_geoms[g].name,
-				       scripts[i], bad, bx, by, bad ? gfx_get_pixel(bx, by) : 0, lit);
+				printf("FAIL %s [%s] \"%s\": %d pixels not %s (first %d,%d: %04x), %d lit\n", theme,
+				       sim_geoms[g].name, scripts[i], what, bad, bx, by, bad ? gfx_get_pixel(bx, by) : 0, lit);
 				fails++;
 			}
 		}
 	}
 	sim_reset(&sim_geoms[0], SIM_MAP_K);
+}
+
+// Night: no green or blue. Night (green), its twin (v0.5.1): no red or blue
+static void night_checks(void)
+{
+	hue_checks("night", 0x07FFu, "red");
+	hue_checks("night_green", 0xF81Fu, "green");
 }
 #endif
 

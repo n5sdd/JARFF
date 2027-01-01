@@ -27,7 +27,8 @@ except ImportError:		# reported by build.py with the install hint
 	MarkdownIt = Token = None
 
 # Section order and the directory each comes from; titles are translated (docs.section.<id>)
-SECTIONS = ["user", "dev", "spec", "testing", "ux", "general"]
+UPSTREAM = "https://github.com/n5sdd/JARFF"
+SECTIONS = ["fork", "user"]	# this fork shows its own pages and the User Manual; the rest stay in the source
 SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:", re.I)
 HTML_REF = re.compile(r"(<(?:img|a)\b[^>]*?\b(?:src|href)\s*=\s*\")([^\"]+)(\")", re.I)
 
@@ -107,7 +108,7 @@ class Docs:
 				parts = rel.split("/")
 				section = parts[1] if len(parts) > 2 else "general"
 				if section not in SECTIONS:
-					section = "general"
+					continue	# not published on this fork's site
 				with open(os.path.join(dirpath, f), encoding="utf-8") as fh:
 					text = fh.read()
 				m = re.search(r"^#\s+(.+)$", text, re.M)
@@ -283,6 +284,9 @@ class Docs:
 		if resolved.startswith("docs/") and not resolved.startswith("docs/i18n/"):
 			full = repo.path(resolved)
 			if resolved.endswith(".md"):
+				if not self.published(resolved):
+					# a page this fork's site doesn't show: RadioFoundry's own copy
+					return "%s/blob/main/%s" % (UPSTREAM, resolved) + anchor
 				return relpath(site_path(resolved), here) + anchor
 			if os.path.isdir(full):
 				if os.path.isfile(os.path.join(full, "README.md")):
@@ -293,19 +297,38 @@ class Docs:
 			return href
 		return self.repo_link(resolved, os.path.isdir(repo.path(resolved))) + anchor
 
+	@staticmethod
+	def published(rel):
+		"""Whether docs file rel is a page of this site (its section is shown)."""
+		parts = rel.split("/")
+		return (parts[1] if len(parts) > 2 else "general") in SECTIONS
+
 	def repo_link(self, rel, is_dir):
 		return "%s/%s/%s/%s" % (self.repo_url, "tree" if is_dir else "blob", self.ref, rel)
 
 	def copy_assets(self, out_dir):
-		"""Every non-Markdown file under docs/ (screenshots, the MIB) beside the rendered pages."""
+		"""The non-Markdown files under docs/ (screenshots, the MIB) beside the rendered pages: those of the sections shown,
+		and the ones their pages link to or show (this fork's site shows few sections; the rest stay in the source)."""
 		n = 0
 		docs = repo.path("docs")
+		wanted = set()
+		for p in self.pages:
+			with open(repo.path(p["src"]), encoding="utf-8") as fh:
+				text = fh.read()
+			for ref in re.findall(r"\]\(([^)\s#]+)|(?:src|href)=\"([^\"#]+)", text):
+				ref = ref[0] or ref[1]
+				if SCHEME.match(ref) or ref.endswith(".md"):
+					continue
+				wanted.add(posixpath.normpath(posixpath.join(posixpath.dirname(p["src"]), ref)))
 		for dirpath, dirs, files in os.walk(docs):
 			dirs[:] = [d for d in dirs if d != "i18n"]
 			for f in files:
 				if f.endswith(".md"):
 					continue
 				src = os.path.join(dirpath, f)
+				rel = os.path.relpath(src, repo.ROOT).replace(os.sep, "/")
+				if not self.published(rel) and rel not in wanted:
+					continue
 				dst = os.path.join(out_dir, os.path.relpath(src, repo.ROOT))
 				os.makedirs(os.path.dirname(dst), exist_ok=True)
 				shutil.copy2(src, dst)

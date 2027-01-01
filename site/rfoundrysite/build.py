@@ -48,13 +48,42 @@ def release_and_beta(versions, beta):
 # feature-matrix.md groups of developer tools that never ship in a release: not on the visitor pages
 BENCH_ONLY = {"Bench"}
 # the production address: link previews need absolute URLs (og:url, og:image)
-SITE_URL = "https://radiofoundry.org/"
+SITE_URL = ""	# JARFF: not a hosted site
 # where users help each other: the footer and every failure message link it, next to the GitHub issues
-COMMUNITY_URL = "https://www.facebook.com/groups/radiofoundry/"
+COMMUNITY_URL = "https://www.facebook.com/groups/2487386668754968"
+# JARFF: the version shown in every page's footer (tools/jarff.py VERSION)
+FORK_VERSION = "v1.0 RC1"
 BOARD_ORDER = {"supported": 0, "testing": 1, "in_progress": 2, "planned": 3}
 # a radio page's documentation links (board.toml [docs]), in this order
 DOC_ORDER = ("hardware", "install", "codec", "bringup")
 
+
+# JARFF: the radios of this fork
+# Every radio is offered. These have run this fork's firmware on a real radio; the pages say the others have not
+TESTED_BOARDS = ("dm32", "dm1701", "db25d")
+
+
+# The User Manual is RadioFoundry's; on this fork's site its text names the fork. Text only: links, anchors and
+# code keep RadioFoundry's names, and so do mentions of its authors and project.
+# "a fork of RadioFoundry" and the fork's full name, "JARFF", stay as written
+_FORK_KEEP = re.compile(r"(?<=fork of )RadioFoundry|RadioFoundry(?=\s+(?:Fork|project|team|contributors|authors|community|repository|issue|GitHub))")
+# A link to a docs page of a section this fork's site doesn't show: RadioFoundry's own copy on GitHub
+UNPUBLISHED_DOC = re.compile(r'href="(?:\.\./)*(?:[a-z]{2}/)?docs/(dev|spec|testing|ux)/([^"#]+?)\.html(#[^"]*)?"')
+
+def fork_brand_text(text):
+	text = _FORK_KEEP.sub("\x00", text)
+	return text.replace("RadioFoundry", "JARFF").replace("\x00", "RadioFoundry")
+def fork_brand(body):
+	out, code = [], 0
+	for part in re.split(r"(<[^>]+>)", body):
+		if part.startswith("<"):
+			tag = part[1:].lstrip("/").split()[0].rstrip(">").lower() if len(part) > 2 else ""
+			if tag in ("code", "pre"):
+				code += -1 if part.startswith("</") else 1
+			out.append(part)
+		else:
+			out.append(part if code > 0 else fork_brand_text(part))
+	return "".join(out)
 
 class Site:
 	def __init__(self, out, repo_url, ref, firmware=None, strict=False, log=print, beta="", i18n_dir=None):
@@ -112,8 +141,11 @@ class Site:
 		self.variants = repo.variants()
 		vids = [v["id"] for v in self.variants]
 		self.boards, self.planned = repo.boards(list(self.fmap), vids)
+		self.planned = []
+		for b in self.boards:
+			b["tested"] = b["id"] in TESTED_BOARDS
 		# board.toml order: the first is the home page's radio
-		self.boards.sort(key=lambda b: (BOARD_ORDER[b["status"]], b["order"]))
+		self.boards.sort(key=lambda b: (not b["tested"], BOARD_ORDER[b["status"]], b["order"]))
 		self.flash = repo.flash_boards()
 		with open(repo.path("site", "data", "screens.json"), encoding="utf-8") as f:
 			self.screens = json.load(f)
@@ -165,6 +197,7 @@ class Site:
 					       "clock", "variants", "variant_pattern", "variant_check")}
 			if b.get("variant_boards"):
 				r["variant_boards"] = b["variant_boards"]
+			r["tested"] = b["tested"]
 			r["support"] = docsmod.plain(b["summary"])
 			r["image"] = "static/img/radios/%s.svg" % b["id"]
 			r["frame_image"] = "static/img/radios/%s-frame.svg" % b["id"]
@@ -212,6 +245,7 @@ class Site:
 			out.append({"board": m["board"], "variant": m.get("variant", "full"), "version": m["version"],
 				    "git": m.get("git"), "git_time": m.get("git_time") or self.commit_time(m.get("git_full")),
 				    "features": m.get("features", ""), "off": m.get("off"),
+				    "build_options": m.get("build_options"),
 				    "image": "firmware/%s/%s" % (m["board"], m["image"]["file"]),
 				    "manifest": "firmware/%s/%s" % (m["board"], os.path.basename(img)[:-4] + ".json"),
 				    "size": m["image"]["size"], "sha256": m["image"]["sha256"]})
@@ -221,6 +255,9 @@ class Site:
 	# output helpers
 
 	def write(self, rel, text):
+		if rel.endswith(".html"):
+			text = UNPUBLISHED_DOC.sub(lambda m: 'href="%s/blob/main/docs/%s/%s%s"' % (docsmod.UPSTREAM, m.group(1),
+				"README.md" if m.group(2) == "index" else m.group(2) + ".md", m.group(3) or ""), text)
 		p = os.path.join(self.out, rel)
 		os.makedirs(os.path.dirname(p), exist_ok=True)
 		with open(p, "w", encoding="utf-8") as f:
@@ -259,7 +296,7 @@ class Site:
 		       "git": self.git, "assets": self.asset_version, "version": self.version, "built": self.built,
 		       "built_at": self.built_at, "built_iso": self.built_iso, "git_full": self.git_full,
 		       "git_stamp": self.git + ("-dirty" if self.git_dirty else ""), "firmware_release": self.firmware_line(lang),
-		       "repo": self.repo_url, "community": COMMUNITY_URL, "nav_current": nav,
+		       "repo": self.repo_url, "community": COMMUNITY_URL, "nav_current": nav, "fork_version": FORK_VERSION,
 		       "url": SITE_URL + (full[:-len("index.html")] if full.endswith("index.html") else full),
 		       "og_image": SITE_URL + "static/img/social.png?v=" + self.asset_version,
 		       "og_width": social.W * social.ZOOM, "og_height": social.H * social.ZOOM}
@@ -292,7 +329,7 @@ class Site:
 	def screen_caption(self, lang, name):
 		page, _, color = name.partition("__")
 		cap = self.t(lang, "screen." + page)
-		if color in ("light", "high_contrast", "night"):	# a theme page in another theme (uiSim G_THEMES)
+		if color in ("light", "high_contrast", "night", "navy", "amber", "tactical", "ocean", "slate", "night_green"):	# a theme page in another theme (uiSim G_THEMES)
 			return self.t(lang, "screen.in_theme", screen=cap, theme=self.t(lang, "theme." + color))
 		return self.t(lang, "screen.in_color", screen=cap, color=self.t(lang, "color." + color)) if color else cap
 
@@ -518,6 +555,7 @@ class Site:
 			"id": img, "name": name, "also": ", ".join(also),
 			"badge": self.badge(lang, b["status"]), "bands": self.bands(lang, b),
 			"modes": modes,
+			"sim": "" if b["tested"] else '<p class="small sim-only">%s</p>' % html.escape(self.t(lang, "flash.radio.sim_only")),
 			"href": "radios/%s.html" % b["id"]}, lang) for img, name, also in cards)	# under {{home}}
 
 	def request_card(self, lang):
@@ -655,6 +693,9 @@ class Site:
 			screens_section = ('<section class="wrap section" id="screens">\n\t<h2>%s</h2>\n\t%s\n</section>\n'
 					   % (html.escape(self.t(lang, "radio.screens_title")), "".join(shot_list)))
 		ctx = {"id": b["id"], "name": b["name"], "also": ", ".join(b["also"]) or "—",
+		       "sim": "" if b["tested"] else '<p class="sim-only">%s. %s <a href="%s/issues/new/choose">%s</a></p>' % tuple(
+			       html.escape(x) for x in (self.t(lang, "flash.radio.sim_only"), self.t(lang, "flash.radio.sim_tester"),
+							self.repo_url, self.t(lang, "flash.radio.sim_feedback"))),
 		       "frame_aspect": "%g" % g["aspect"],
 		       "screen_img": screen_img, "image_note": image_note, "screens_section": screens_section,
 		       "badge": self.badge(lang, b["status"]), "support": self.board_note(lang, b),
@@ -863,6 +904,8 @@ class Site:
 				continue
 			links = "".join('<li><a href="{{home}}%s">%s</a></li>' % (p["out"], html.escape(self.docs.title_for(p, lang)))
 					for p in pages)
+			if sec == "dev":
+				sections.append('<h2 class="docs-devs">%s</h2>' % html.escape(self.t(lang, "docs.devs")))
 			sections.append(self.tpl.partial("docs_section", {
 				"title": self.t(lang, "docs.section." + sec), "blurb": self.t(lang, "docs.blurb." + sec),
 				"links": links}, lang))
@@ -874,6 +917,9 @@ class Site:
 				if p["out"] == "docs/index.html":
 					continue	# docs/README.md, if one appears, would shadow the docs home
 				body, toc, fallback = self.docs.render(p, lang)
+				if sec == "user":
+					body = fork_brand(body)
+					toc = [(lvl, hid, fork_brand_text(text)) for lvl, hid, text in toc]
 				here = posixpath.dirname(p["out"])
 				side = "".join('<li><a href="%s"%s>%s</a></li>' % (
 					docsmod.relpath(q["out"], here), ' aria-current="page"' if q is p else "",
@@ -881,7 +927,7 @@ class Site:
 				toc_html = "".join('<li class="l%d"><a href="#%s">%s</a></li>' % (lvl, hid, html.escape(text))
 						   for lvl, hid, text in toc)
 				prev_next = ""
-				if sec == "user":
+				if sec in ("user", "fork"):
 					prev = pages[i - 1] if i > 0 else None
 					nxt = pages[i + 1] if i + 1 < len(pages) else None
 					prev_next = "".join('<a class="%s" href="%s">%s</a>' % (cls, docsmod.relpath(q["out"], here),
@@ -891,6 +937,19 @@ class Site:
 				       "source": "%s/blob/%s/%s" % (self.repo_url, self.ref, p["src"]), "prev_next": prev_next,
 				       "fallback": ('<p class="notice">%s</p>' % html.escape(self.t(lang, "docs.fallback")))
 				       if fallback else ""}
+				# the User Manual's radio picker (static/js/docsradio.js), and the line shown until a radio is chosen
+				ctx["picker"], ctx["note"] = "", ""
+				if sec == "user":
+					names = (("dm32", "Baofeng DM-32UV"), ("dm1701", "Baofeng DM-1701"), ("db25d", "Radioddity DB25-D PRO"),
+						 ("dm1801pro", "Baofeng DM-1801 Pro"), ("dm36", "Baofeng DM-36"), ("d578uv", "AnyTone AT-D578UV"),
+						 ("d578uva", "AnyTone AT-D578UV (AT32)"), ("gd88", "Radioddity GD-88"), ("md380", "TYT MD-380"),
+						 ("mduv380", "TYT MD-UV380"), ("md9600", "TYT MD-9600"), ("rt10", "Retevis RT10"))
+					ctx["picker"] = ('<p class="docs-radio"><label for="docs-radio">%s</label><select id="docs-radio">'
+							 '<option value="">%s</option>%s</select></p>') % (
+						html.escape(self.t(lang, "docs.radio.label")), html.escape(self.t(lang, "docs.radio.choose")),
+						"".join('<option value="%s">%s</option>' % (i, html.escape(n)) for i, n in names))
+					ctx["note"] = '<p class="notice" id="docs-radio-note" hidden>%s</p>' % html.escape(
+						self.t(lang, "docs.radio.note"))
 				if fallback:	# the default language's text on another language's page: say so to browsers and readers
 					ctx["body"] = '<div lang="%s">%s</div>' % (self.i18n.default, body)
 				self.page(lang, p["out"], self.docs.title_for(p, lang), self.tpl.render("doc", ctx, lang), "doc",

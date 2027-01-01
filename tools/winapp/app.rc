@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MIT
+// JARFF.exe: its icon and version information (main.go)
+#include <winver.h>
+1 ICON "n5sdd.ico"
+1 VERSIONINFO
+FILEVERSION 1,0,0,1
+PRODUCTVERSION 1,0,0,1
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+	BLOCK "StringFileInfo"
+	BEGIN
+		BLOCK "040904B0"
+		BEGIN
+			VALUE "CompanyName", "N5SDD"
+			VALUE "FileDescription", "JARFF: installer and Codeplug Editor"
+			VALUE "FileVersion", "1.0 RC1"
+			VALUE "InternalName", "jarff"
+			VALUE "LegalCopyright", "MIT License. RadioFoundry Authors, Stephen Davidson"
+			VALUE "OriginalFilename", "JARFF.exe"
+			VALUE "ProductName", "JARFF"
+			VALUE "ProductVersion", "1.0 RC1"
+		END
+	END
+	BLOCK "VarFileInfo"
+	BEGIN
+		VALUE "Translation", 0x409, 1200
+	END
+END

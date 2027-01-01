@@ -7,7 +7,7 @@
 // place, never edits the old one.
 
 const TABLES = ["channels", "zones", "contacts", "rxLists", "dtmfContacts", "aprs", "systems"];
-const LIMIT = 100;
+const LIMIT = 2000;	// JARFF: a whole session of edits (the Channels tab can go back to its start)
 
 function snapshot(m) {
 	const objects = new Map();
@@ -59,6 +59,22 @@ export class History {
 	// Drop the last record() when the change it guarded didn't happen
 	cancel() {
 		this.past.pop();
+	}
+
+	// The label of the change Undo would take back ("" when none)
+	get undoLabel() {
+		return this.past.at(-1)?.label ?? "";
+	}
+
+	get depth() {
+		return this.past.length;
+	}
+
+	// Every change of the session taken back, to the codeplug as it was loaded (Redo brings them back one by one)
+	undoAll(m) {
+		let n = 0;
+		while (this.undo(m) !== null) n++;
+		return n;
 	}
 
 	get canUndo() {

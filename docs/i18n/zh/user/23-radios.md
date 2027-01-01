@@ -532,9 +532,9 @@ GPS 模块在启动时检查：若 5 秒内应答，电台就有 GPS（APRS 位�
 <!-- generated: tools/boards.py docs planned; edit the Port cells of docs/spec/radios.md -->
 | 电台 | 状态 |
 |---|---|
-| TYT MD-9600、Retevis RT90（移动台） | 进行中（[#112](https://github.com/radiofoundry/radiofoundry/pull/112)）。使用同一 STM32F405 和 HR_C6000 组合的移动台，带 SKY72310 合成器（较旧板子）和 128x64 单色 LCD。 |
-| Radioddity GD-77、TYT MD-760、GD-77S、宝锋 DM-1801 v1 / DM-860、RD-5R | 进行中（[#111](https://github.com/radiofoundry/radiofoundry/pull/111)）。新平台：不同 MCU（NXP MK22FN512），相同的 HR_C6000 和 AT1846S，128x64 单色 LCD。今天新买的 DM-1801 不是 v1，外观相似的 DR-1801 无关。 |
-| Radioddity GD-88 | 进行中（[#132](https://github.com/radiofoundry/radiofoundry/pull/132)）。HR_C7000 平台上的双接收机（芯片数量尚未确认）；应可复用 DM-32UV 移植的大部分内容。 |
+| TYT MD-9600、Retevis RT90（移动台） | 进行中（#112）。使用同一 STM32F405 和 HR_C6000 组合的移动台，带 SKY72310 合成器（较旧板子）和 128x64 单色 LCD。 |
+| Radioddity GD-77、TYT MD-760、GD-77S、宝锋 DM-1801 v1 / DM-860、RD-5R | 进行中（#111）。新平台：不同 MCU（NXP MK22FN512），相同的 HR_C6000 和 AT1846S，128x64 单色 LCD。今天新买的 DM-1801 不是 v1，外观相似的 DR-1801 无关。 |
+| Radioddity GD-88 | 进行中（#132）。HR_C7000 平台上的双接收机（芯片数量尚未确认）；应可复用 DM-32UV 移植的大部分内容。 |
 | Anytone AT-D868UV / AT-D878UV / AT-D878UVII Plus、BTECH DMR-6X2、Alinco DJ-MD5、Radioddity GD-AT10G | 计划中。新平台（GD32F30x）和新 DMR 芯片（SCT3258，自行运行声码器），因此它开启 Anytone 系列（[hardware-anytone.md](../spec/hardware-anytone.md)）。 |
 | Radioddity DB40-D、Kydera CDR-700UV（移动台） | 计划中。需要硬件。两颗 HR_C7000 级处理器（A 和 B），与 GD-88 类似，因此跟随 GD-88 移植。 |
 | TYT MD-2017 / Retevis RT82 | 计划中。DM-1701 的 STM32 和 HR_C6000 组合，带两个接收机，因此应可复用 STM32F4 平台。硬件可同时接收两个信道。 |

@@ -1,13 +1,13 @@
 <!-- SPDX-License-Identifier: MIT -->
 
-# RadioFoundry User Manual
+# JARFF User Manual
 
 How to install RadioFoundry and use it on the radio. The chapters describe what RadioFoundry does on every radio. The
 [Radio reference](23-radios.md) lists what differs from radio to radio: the keys, power levels, battery, power switch
 and display, and what has been checked on each. Each release also carries this manual as a PDF, built from these files
 (`tools/build_manual.sh`, in file name order).
 
-Start on the web site, [radiofoundry.org](https://radiofoundry.org): the **web installer** installs, updates, backs up
+Start with the program in this package: the **web installer** installs, updates, backs up
 and restores a radio, and the **Codeplug Editor** edits channels, zones and contacts. Both run in a Chromium browser.
 The chapters below name the command line tools as alternatives.
 

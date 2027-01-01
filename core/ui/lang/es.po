@@ -217,6 +217,11 @@ msgctxt "APRS_BANNER_MSG_FROM"
 msgid "APRS message from "
 msgstr "Mensaje APRS de "
 
+#: core/ui/ui_app.c core/ui/ui_menus.c
+msgctxt "TOAST_CP_WRITE_FIRST"
+msgid "{Write a codeplug from the CPS first|Write a codeplug first}"
+msgstr "{Escribe un codeplug desde el CPS|Escribe un codeplug}"
+
 #: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_svc_zone.c
 msgctxt "TOAST_SAVE_FAILED"
 msgid "Couldn't save: try again"
@@ -1186,11 +1191,6 @@ msgstr "{No hay otro canal: lo tiene A|A tiene el otro canal}"
 msgctxt "DUAL_TOAST_B_HAS_OTHER_CHANNEL"
 msgid "{No other channel here: B has it|B has the other channel}"
 msgstr "{No hay otro canal: lo tiene B|B tiene el otro canal}"
-
-#: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_TURN_ON_FIRST"
-msgid "{Turn on dual watch first|Dual watch is off}"
-msgstr "{Activa primero doble escucha|Doble escucha off}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_B_ZONE"
@@ -3488,6 +3488,11 @@ msgid "Ask"
 msgstr "Preguntar"
 
 #: core/ui/ui_menus.c
+msgctxt "CRASH_BODY_REPORT_AT"
+msgid "Report it with a photo of the Crash Log at:"
+msgstr "Repórtalo con una foto del registro de fallos en:"
+
+#: core/ui/ui_menus.c
 msgctxt "CRASH_BODY_NONE"
 msgid "No crash recorded."
 msgstr "Sin fallos registrados."
@@ -3534,8 +3539,18 @@ msgstr "Tras un fallo"
 
 #: core/ui/ui_menus.c
 msgctxt "CRASH_ROW_CLEAR"
-msgid "Clear"
-msgstr "Borrar"
+msgid "After crash: clear"
+msgstr "Borrar tras fallo"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_ROW_REPORT_ONLINE"
+msgid "Report on GitHub"
+msgstr "Reportar en GitHub"
+
+#: core/ui/ui_menus.c
+msgctxt "CRASH_ROW_BACK"
+msgid "Back"
+msgstr "Atrás"
 
 #: core/ui/ui_menus.c
 msgctxt "CRASH_ROW_NOT_NOW"
@@ -3633,6 +3648,11 @@ msgid "Rooms"
 msgstr "Salas"
 
 #: core/ui/ui_menus.c
+msgctxt "TOOLS_ROW_FM_RADIO"
+msgid "FM radio"
+msgstr "Radio FM"
+
+#: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
 msgid "Dual watch"
 msgstr "Doble escucha"
@@ -3646,6 +3666,11 @@ msgstr "Red"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "Serie"
+
+#: core/ui/ui_menus.c
+msgctxt "TOOLS_TOAST_FM_OFF"
+msgid "FM broadcast is off in Settings"
+msgstr "Radio FM desactivada en Ajustes"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"
@@ -3691,6 +3716,36 @@ msgstr "Alto contraste"
 msgctxt "SET_VALUE_THEME_NIGHT"
 msgid "Night (red)"
 msgstr "Noche (rojo)"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_NAVY"
+msgid "Navy"
+msgstr "Marino"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_AMBER"
+msgid "Amber"
+msgstr "Ámbar"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_TACTICAL"
+msgid "Tactical"
+msgstr "Táctico"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_OCEAN"
+msgid "Ocean"
+msgstr "Océano"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_SLATE"
+msgid "Slate"
+msgstr "Pizarra"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_THEME_NIGHT_GREEN"
+msgid "Night (green)"
+msgstr "Noche (verde)"
 
 #: core/ui/ui_menus.c
 msgctxt "VALUE_DEFAULT"
@@ -3827,6 +3882,26 @@ msgctxt "KEYFN_VALUE_TG_NAME_NUMBER"
 msgid "TG name / number"
 msgstr "Nombre / número TG"
 
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_CHANNEL_UP"
+msgid "Channel up"
+msgstr "Canal arriba"
+
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_CHANNEL_DOWN"
+msgid "Channel down"
+msgstr "Canal abajo"
+
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_VOLUME_UP"
+msgid "Volume up"
+msgstr "Volumen +"
+
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_VOLUME_DOWN"
+msgid "Volume down"
+msgstr "Volumen -"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_EMERGENCY"
 msgid "Emergency"
@@ -3836,6 +3911,26 @@ msgstr "Emergencia"
 msgctxt "SET_VALUE_UPDOWN_CHANNEL"
 msgid "Channel"
 msgstr "Canal"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_P25_TG_NAME"
+msgid "Name"
+msgstr "Nombre"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_P25_TG_NUMBER"
+msgid "Number"
+msgstr "Número"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_SCAN_CHANNELS"
+msgid "Channels"
+msgstr "Canales"
+
+#: core/ui/ui_menus.c
+msgctxt "VALUE_SCAN_WORD"
+msgid "Word only"
+msgstr "Solo texto"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_MSGFMT_AUTOMATIC"
@@ -4003,6 +4098,16 @@ msgid "Idle steps"
 msgstr "Pasos libre"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_VALUE_STYLE_CLASSIC"
+msgid "Classic"
+msgstr "Clásico"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_STYLE_STANDARD"
+msgid "Standard"
+msgstr "Estándar"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "Brillo"
@@ -4038,6 +4143,11 @@ msgid "Hint row"
 msgstr "Ayuda de comandos"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCREEN_STYLE"
+msgid "Screen style"
+msgstr "Estilo de pantalla"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"
 msgid "Language"
 msgstr "Idioma/Language"
@@ -4071,6 +4181,11 @@ msgstr "Paso VFO"
 msgctxt "SET_LABEL_FM_BROADCAST_STEP"
 msgid "FM broadcast step"
 msgstr "Paso FM comercial"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_FM_BROADCAST"
+msgid "FM broadcast"
+msgstr "Radio FM comercial"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MIC_GAIN"
@@ -4116,6 +4231,31 @@ msgstr "Recepción SFR"
 msgctxt "SET_LABEL_SFR_CW_ID"
 msgid "SFR CW ID"
 msgstr "ID CW SFR"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCAN_SPEED"
+msgid "Scan speed"
+msgstr "Velocidad de escaneo"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_ZONE_MEMORY"
+msgid "Zone remembers channel"
+msgstr "Zona recuerda canal"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCAN_TRUNK"
+msgid "Scan trunked P25"
+msgstr "Escanear P25 troncal"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_P25_TG"
+msgid "P25 talkgroup shows"
+msgstr "Grupo P25 muestra"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SCAN_SCREEN"
+msgid "Scan screen"
+msgstr "Pantalla de escaneo"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"
@@ -4463,6 +4603,11 @@ msgid "Colors are for color screens"
 msgstr "Colores solo en pantallas color"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_WHY_NIGHT_GREEN_ONLY"
+msgid "Night (green): green only"
+msgstr "Noche (verde): solo verde"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_WHY_NIGHT_RED_ONLY"
 msgid "Night theme: red only"
 msgstr "Tema noche: solo rojo"
@@ -4628,14 +4773,39 @@ msgid "Always skip"
 msgstr "Saltar siempre"
 
 #: core/ui/ui_menus.c
+msgctxt "SCAN_ROW_PRIORITY"
+msgid "Priority channel"
+msgstr "Canal prioritario"
+
+#: core/ui/ui_menus.c
 msgctxt "SCAN_TOAST_STOPPED_HERE"
 msgid "Scan stopped here"
 msgstr "Escaneo detenido aquí"
 
 #: core/ui/ui_menus.c
+msgctxt "SCAN_TOAST_PRIORITY_SET"
+msgid "Priority channel saved"
+msgstr "Canal prioritario guardado"
+
+#: core/ui/ui_menus.c
+msgctxt "SCAN_TOAST_PRIORITY_OFF"
+msgid "Priority channel cleared"
+msgstr "Canal prioritario borrado"
+
+#: core/ui/ui_menus.c
 msgctxt "SCAN_TOAST_LISTS_USE_QDMR"
 msgid "Edit scan lists in qdmr"
 msgstr "Edita listas de escaneo en qdmr"
+
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_WHY_NOT_ON_THIS_KEY"
+msgid "Not on this key"
+msgstr "No disponible en esta tecla"
+
+#: core/ui/ui_menus.c
+msgctxt "HINT_OK_BACK"
+msgid "OK  Back"
+msgstr "OK  Atrás"
 
 #: core/ui/ui_menus.c
 msgctxt "LANG_VALUE_IN_USE"
@@ -4983,6 +5153,11 @@ msgid "ROAM"
 msgstr "ROAM"
 
 #: core/ui/ui_screens.c
+msgctxt "HINT_RETURN"
+msgid "Return"
+msgstr "Volver"
+
+#: core/ui/ui_screens.c
 msgctxt "HOME_STATE_P25T_HUNT"
 msgid "Finding system"
 msgstr "Buscando sistema"
@@ -5153,6 +5328,11 @@ msgid "No callsign set"
 msgstr "Sin indicativo configurado"
 
 #: core/ui/ui_screens.c
+msgctxt "DENY_WHY_P25_NOT_HAM"
+msgid "P25: ham bands only"
+msgstr "P25: solo bandas de radioaficionado"
+
+#: core/ui/ui_screens.c
 msgctxt "DENY_WHY_REPEATER_CHANNEL"
 msgid "Repeater channel: PTT off"
 msgstr "Canal repetidor: sin PTT"
@@ -5291,6 +5471,11 @@ msgstr "Fija tu ID DMR en qdmr"
 msgctxt "DENY_FIX_SET_YSF_CALLSIGN"
 msgid "Set callsign in My radio"
 msgstr "Fija el indicativo en Mi radio"
+
+#: core/ui/ui_screens.c
+msgctxt "DENY_FIX_P25_LISTEN"
+msgid "Listen only here"
+msgstr "Aquí solo escucha"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_FIX_TUNE_OUT_OF_BAND"
@@ -5676,6 +5861,41 @@ msgstr "{Atrás: grupo del canal|Atrás destino predet.}"
 msgctxt "HOME_HINT_VFO"
 msgid "0-9 freq  * Quick  Up/Dn"
 msgstr "0-9 frec  * Rápido  Arr/Ab"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_LAST_HEARD"
+msgid "Last heard"
+msgstr "Últimos escuchados"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_DMR_PRIVATE_TO_YOU"
+msgid "Private to you"
+msgstr "Privada para ti"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_DMR_PRIVATE"
+msgid "Private"
+msgstr "Privada"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_INFO_SIMPLEX"
+msgid "Simplex"
+msgstr "Símplex"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_LABEL_TOT_LEFT"
+msgid " left"
+msgstr " restante"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_LABEL_NO_LIMIT"
+msgid "no limit"
+msgstr "sin límite"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_SCANNING"
+msgid "SCANNING"
+msgstr "ESCANEANDO"
 
 #: core/ui/ui_screens.c
 msgctxt "DUAL_BODY_HEARD"

@@ -22,6 +22,9 @@ export const MAX_PAGES = 40;
 // Public CORS proxies, tried in order; the first that answers is kept for the session. Each: the URL for a RadioID
 // URL, and the RadioID reply out of its answer. corsfix answers only on sites registered with it (and localhost).
 export const PROXIES = [
+	// JARFF: the launcher on this computer (tools/jarff.py), when it serves the editor; elsewhere it
+	// answers 404 and the next is tried
+	{ name: "launcher", url: (u) => `/x/?u=${encodeURIComponent(u)}`, unwrap: (text) => text },
 	{ name: "corsfix", url: (u) => `https://proxy.corsfix.com/?${u}`, unwrap: (text) => text },
 	{ name: "allorigins", url: (u) => `https://api.allorigins.win/get?url=${encodeURIComponent(u)}`, unwrap: (text) => JSON.parse(text).contents },
 	{ name: "allorigins-raw", url: (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`, unwrap: (text) => text },

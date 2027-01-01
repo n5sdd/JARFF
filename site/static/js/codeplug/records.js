@@ -6,6 +6,8 @@
 // contact, a zone's channels) are 1-based numbers here; model.js turns them into objects.
 
 import { EE, FL } from "./image.js";
+import { decodeBootImage, encodeBootImage, sameImage } from "./bootimage.js";
+import { decodeVoicePack, encodeVoicePack, sameVoice } from "./voicepack.js";
 import {
 	getFreq, putFreq, getBcdId, putBcdId, getTone, putTone, getName, putName, getCoord, coordBytes, u16, put16,
 } from "./fields.js";
@@ -324,6 +326,8 @@ export function decodeGeneral(b) {
 		privateHang: g[0x19] === 0xFF ? 0 : g[0x19],
 		bootLine1: getName(b, BOOT_TEXT, 16),
 		bootLine2: getName(b, BOOT_TEXT + 16, 16),
+		bootImage: decodeBootImage(b),
+		voicePack: decodeVoicePack(b),
 		...Object.fromEntries(KEYS.map((row) => [row.name, getKey(kv, row)])),
 		...Object.fromEntries(RECORD_KEYS.map((row) => [row.name, getRecord(kv, row)])),
 	};
@@ -341,6 +345,8 @@ export function encodeGeneral(s, b) {
 	if (was.privateHang !== s.privateHang) g[0x19] = s.privateHang & 0xFF;
 	if (was.bootLine1 !== s.bootLine1) putName(b, BOOT_TEXT, 16, s.bootLine1);
 	if (was.bootLine2 !== s.bootLine2) putName(b, BOOT_TEXT + 16, 16, s.bootLine2);
+	if (!sameImage(was.bootImage ?? null, s.bootImage ?? null)) encodeBootImage(b, s.bootImage ?? null);
+	if (!sameVoice(was.voicePack ?? null, s.voicePack ?? null)) encodeVoicePack(b, s.voicePack ?? null);
 	// the settings area only when one of its keys changed; an area of a newer version is never written (model.js
 	// validate() warns), nor is a value out of range (validate()'s error)
 	const vals = {};

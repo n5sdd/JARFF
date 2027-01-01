@@ -116,6 +116,97 @@ static uint8_t req_seq;
 // Radio task only
 static bool own_stream;
 
+#if CONFIG_VOICE_PROMPTS
+// The words stream from storage through a small ring: the radio task fills it (say_feed), the audio side takes it
+#ifndef SAY_RING
+#define SAY_RING	1024u
+#endif
+static uint8_t ring[SAY_RING];
+static uint32_t ring_head, ring_tail;	// bytes put and taken, ever
+static struct say {
+	beep_word_t w[VOICE_MAX];
+	uint8_t n;
+	uint32_t base;		// ring_head when this phrase began
+} say[2];
+static uint8_t say_slot;
+static beep_read_fn say_read;
+static uint8_t feed_word;
+static uint16_t feed_at;
+static volatile bool say_off;
+// Audio side: where the words are
+static struct {
+	uint8_t slot, word;
+	uint32_t at;	// the next 4-bit code in the word
+	int32_t pred, index, amp;
+	uint32_t tail;
+} voice;
+
+static void say_feed(void)
+{
+	const struct say *p = &say[say_slot];
+	while (!say_off && feed_word < p->n) {
+		// What the audio side hasn't taken of this phrase (it may not have started on it yet)
+		uint32_t t = LOAD(ring_tail);
+		uint32_t used = ring_head - ((int32_t)(t - p->base) > 0 ? t : p->base);
+		uint32_t at = ring_head % SAY_RING, room = SAY_RING - used, n = p->w[feed_word].len - feed_at;
+		n = n > room ? room : n;
+		n = n > SAY_RING - at ? SAY_RING - at : n;
+		if (n == 0) {
+			return;
+		}
+		if (!say_read(p->w[feed_word].off + feed_at, &ring[at], n)) {
+			say_off = true;
+			return;
+		}
+		STORE(ring_head, ring_head + n);
+		feed_at = (uint16_t)(feed_at + n);
+		if (feed_at >= p->w[feed_word].len) {
+			feed_word++;
+			feed_at = 0;
+		}
+	}
+}
+
+static const uint16_t ima_step[89] = { 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50,
+	55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494,
+	544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327,
+	3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818,
+	18500, 20350, 22385, 24623, 27086, 29794, 32767 };
+
+static bool voice_next(int32_t *v)
+{
+	const struct say *p = &say[voice.slot];
+	if (say_off || voice.word >= p->n) {
+		return false;
+	}
+	if (voice.tail == LOAD(ring_head)) {
+		*v = 0;		// storage is busy: a moment of silence
+		return true;
+	}
+	if (voice.at == 0) {
+		voice.pred = voice.index = 0;
+	}
+	uint8_t code = (ring[voice.tail % SAY_RING] >> ((voice.at & 1u) * 4u)) & 15u;
+	int32_t step = ima_step[voice.index], delta = step >> 3;
+	delta += (code & 4u ? step : 0) + (code & 2u ? step >> 1 : 0) + (code & 1u ? step >> 2 : 0);
+	voice.pred += code & 8u ? -delta : delta;
+	voice.pred = voice.pred > 32767 ? 32767 : voice.pred < -32768 ? -32768 : voice.pred;
+	voice.index += (code & 7u) < 4u ? -1 : (int32_t)((code & 7u) - 3u) * 2;
+	voice.index = voice.index < 0 ? 0 : voice.index > 88 ? 88 : voice.index;
+	*v = voice.pred * voice.amp / 100;
+	if (++voice.at & 1u) {
+		return true;
+	}
+	voice.tail++;
+	STORE(ring_tail, voice.tail);
+	if (voice.at >= p->w[voice.word].len * 2u) {
+		voice.at = 0;
+		voice.word++;
+	}
+	return true;
+}
+#endif
+
 // Audio side
 static uint8_t cb_seq;
 static uint8_t cb_pattern;
@@ -280,13 +371,19 @@ bool beep_busy(void)
 
 void beep_play(beep_t b, uint8_t level, bool shared)
 {
-	if (b <= BEEP_NONE || (b >= BEEP_COUNT && (!CONFIG_SIG_TONES || b != BEEP_CUSTOM)) || level == 0) {
+	if (b <= BEEP_NONE || (b >= BEEP_COUNT && !(CONFIG_SIG_TONES && b == BEEP_CUSTOM) && !(CONFIG_VOICE_PROMPTS && b == BEEP_VOICE)) || level == 0) {
 		return;
 	}
+#if CONFIG_VOICE_PROMPTS
+	// The click of the key that changed the channel must not cut off the number being said
+	if (b == BEEP_KEY && req_pattern == BEEP_VOICE && !say_off && beep_busy()) {
+		return;
+	}
+#endif
 	stats.last = (uint8_t)b;
 	if (aud == NULL || aud->start == NULL) {
 #if RFOUNDRY_NO_PCM
-		if (tone_fn == NULL || b == BEEP_SWEEP) {	// a tone hook plays fixed pitches: no sweep
+		if (tone_fn == NULL || b == BEEP_SWEEP || b == BEEP_VOICE) {	// a tone hook plays fixed pitches: no sweep
 			stats.no_stream++;
 			return;
 		}
@@ -369,8 +466,38 @@ void beep_play_custom(const beep_seg_t *segs, uint8_t n, uint8_t level, bool sha
 }
 #endif
 
+#if CONFIG_VOICE_PROMPTS
+void beep_say(const beep_word_t *words, uint8_t n, beep_read_fn read, uint8_t level, bool shared)
+{
+	if (n == 0 || n > VOICE_MAX || read == NULL || level == 0) {
+		return;
+	}
+	uint8_t slot = say_slot ^ 1u;
+	memcpy(say[slot].w, words, n * sizeof(beep_word_t));
+	say[slot].n = n;
+	say[slot].base = ring_head;
+	say_slot = slot;
+	say_read = read;
+	feed_word = 0;
+	feed_at = 0;
+	say_off = false;
+	say_feed();
+	beep_play(BEEP_VOICE, level, shared);
+}
+
+void beep_say_stop(void)
+{
+	say_off = true;
+}
+#endif
+
 void beep_service(bool shared, uint32_t now_ms)
 {
+#if CONFIG_VOICE_PROMPTS
+	if (say_read != NULL) {
+		say_feed();
+	}
+#endif
 	last_now = now_ms;
 	if (warm_on && (int32_t)(now_ms - warm_until) >= 0) {
 		warm_on = false;
@@ -502,8 +629,22 @@ static bool tone_mix(int16_t *spk)
 		} else
 #endif
 		{
-			segs = patterns[cb_pattern].segs;
-			count = patterns[cb_pattern].count;
+#if CONFIG_VOICE_PROMPTS
+			if (cb_pattern == BEEP_VOICE) {
+				segs = NULL;
+				count = 0;
+				voice.slot = say_slot;
+				voice.word = 0;
+				voice.at = 0;
+				voice.tail = say[voice.slot].base;
+				STORE(ring_tail, voice.tail);
+				voice.amp = req_level;
+			} else
+#endif
+			{
+				segs = patterns[cb_pattern].segs;
+				count = patterns[cb_pattern].count;
+			}
 		}
 		beep_gen_start(&cb_gen, segs, count, (int32_t)req_level * AMP_PER_LEVEL);
 		cb_active = true;
@@ -518,6 +659,14 @@ static bool tone_mix(int16_t *spk)
 	stats.blocks++;
 	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
 		int32_t v;
+#if CONFIG_VOICE_PROMPTS
+		if (cb_pattern == BEEP_VOICE) {
+			if (!voice_next(&v)) {
+				cb_active = false;
+				return true;
+			}
+		} else
+#endif
 		if (!beep_gen_next(&cb_gen, &v)) {
 			cb_active = false;
 			return true;	// the rest of this block is left as it was
@@ -525,7 +674,7 @@ static bool tone_mix(int16_t *spk)
 		int32_t out = spk[i] + v;
 		spk[i] = (int16_t)(out > 32767 ? 32767 : out < -32768 ? -32768 : out);
 	}
-	if (!beep_gen_more(&cb_gen)) {
+	if (cb_pattern != BEEP_VOICE && !beep_gen_more(&cb_gen)) {
 		cb_active = false;	// ended exactly at the block's end
 	}
 	return true;

@@ -8,6 +8,9 @@ import { h, button } from "../flasher/dom.js";
 import { parseFreq, parseTone, mhz, TONES } from "../codeplug/fields.js";
 import { LIMITS, POWER_NAMES } from "../codeplug/records.js";
 import { refNumber, listenBand, followListen } from "../codeplug/model.js";
+import { maxPowerByte } from "../codeplug/library.js";
+import { mayAllowTx } from "./guard.js";
+import { currentRadio } from "./radiosel.js";
 import { keyValid } from "../codeplug/kv.js";
 import { kindRow, kindName, offeredKinds } from "../codeplug/modes.js";
 import { setKind } from "../codeplug/channelmodes.js";
@@ -69,15 +72,25 @@ function modeColumn(m, t, features) {
 	const kinds = offeredKinds(m, features);
 	return {
 		options: (r) => {
-			const out = [["fm", "FM"], ["dmr", "DMR"], ...kinds.map((k) => [`k${k.id}`, kindText(k.id, t)])];
+			// AM (JARFF): the radio receives AM by frequency (the air band, and CB on the DM-32UV), so
+			// AM is an FM record there, receive only; choosing it on another frequency starts at 118.000 MHz
+			const out = [["fm", "FM"], ["am", t("editor.mode.am")], ["dmr", "DMR"], ...kinds.map((k) => [`k${k.id}`, kindText(k.id, t)])];
 			if (r?.kind && !kinds.some((k) => k.id === r.kind)) out.push([`k${r.kind}`, kindText(r.kind, t)]);
 			return out;
 		},
-		get: (r) => (r.kind ? `k${r.kind}` : r.mode),
+		get: (r) => (r.kind ? `k${r.kind}` : r.mode === "fm" && ["air", "cb"].includes(listenBand(r.rxHz)) ? "am" : r.mode),
 		set: (r, v) => {
 			if (v === (r.kind ? `k${r.kind}` : r.mode)) return;
 			if (v.startsWith("k")) setKind(m, r, Number(v.slice(1)));
-			else setKind(m, r, 0, v);
+			else if (v === "am") {
+				setKind(m, r, 0, "fm");
+				if (!["air", "cb"].includes(listenBand(r.rxHz))) r.rxHz = 118000000;
+				r.txHz = r.rxHz;
+				r.rxOnly = true;
+				r.bw = 25;
+				r.rxTone = "";
+				r.txTone = "";
+			} else setKind(m, r, 0, v);
 		},
 	};
 }
@@ -98,6 +111,8 @@ export function totOptions(t) {
 
 // no return value: a grid column's set returns an error text, and the assigned true would read as one
 const rxOnlySet = (r, v) => {
+	// Off (allowing transmit) outside the amateur bands: the administrator code first (guard.js)
+	if (!v && rxOnlyGet(r) && !mayAllowTx(r)) return;
 	if (r.kind) r.tagTx = !v;
 	else r.rxOnly = !!v;
 };
@@ -129,6 +144,11 @@ export function parseAreaKey(row, v, t) {
 	return keyValid(row, n) ? { value: n } : { error: t("editor.err.range", { min: row.min, max: row.max }) };
 }
 
+// The power: at most the service limit's level on a capped frequency (a paste or a bulk edit too)
+const powerPick = (r, k, v) => {
+	const max = maxPowerByte(currentRadio(), r);
+	r.power = max && (Number(v) === 0 || Number(v) > max) ? max : Number(v);
+};
 const pick = (r, k, v) => {
 	r[k] = v;
 };
@@ -145,9 +165,12 @@ export const toneCombo = (t) => () => ({
 	use: (v) => t("editor.tone.use", { tone: v || t("editor.none") }), noMatch: t("editor.tone.no_match"),
 });
 
-export function powerOptions(t) {
-	const opts = [[0, t("editor.power.default")]];
-	for (let n = 1; n <= 10; n++) opts.push([n, POWER_NAMES[n] ? t(`editor.power.${POWER_NAMES[n].toLowerCase()}`) : t("editor.power.level", { n: n - 1 })]);
+// r: the channel: on an FRS, GMRS, MURS or marine frequency only the levels within the service's power limit on the
+// radio picked in the editor are offered (JARFF; the radio holds the same limit)
+export function powerOptions(t, r = null) {
+	const max = r ? maxPowerByte(currentRadio(), r) : 0;
+	const opts = max ? [] : [[0, t("editor.power.default")]];
+	for (let n = 1; n <= (max || 10); n++) opts.push([n, POWER_NAMES[n] ? t(`editor.power.${POWER_NAMES[n].toLowerCase()}`) : t("editor.power.level", { n: n - 1 })]);
 	return opts;
 }
 
@@ -191,10 +214,20 @@ export function columns(table, m, t, { features = null } = {}) {
 		};
 	};
 	const num = { key: "number", label: "#", type: "number", get: (r) => r.number, readOnly: true, width: "3.5rem", format: (v) => v ?? "–" };
+	// Channels: a new number moves the channel there (JARFF): the channels from that number on
+	// move down one, and the list is numbered 1, 2, 3... again, instead of Move Up pressed a hundred times
+	const chNum = { ...num, readOnly: false, set: (r, v) => {
+		const n = Math.round(Number(v));
+		if (!Number.isFinite(n) || n < 1) return t("editor.move_to_bad");
+		const list = m.channels.filter((c) => c !== r).sort((a, b) => a.number - b.number);
+		list.splice(Math.min(n - 1, list.length), 0, r);
+		list.forEach((c, i) => (c.number = i + 1));
+		m.channels = list;
+	} };
 	switch (table) {
 	case "channels":
 		return [
-			num,
+			chNum,
 			col("name", "editor.col.name", "text", name(LIMITS.name)(t)),
 			{ ...col("mode", "editor.col.mode", "select", pick), ...modeColumn(m, t, features), readOnly: false, format: (v, r) => modeText(r, t) },
 			own(col("rxHz", "editor.col.rx", "text", (r, k, v) => {
@@ -205,7 +238,7 @@ export function columns(table, m, t, { features = null } = {}) {
 				return err;
 			}, { format: mhz, numeric: true })),
 			tx(own(col("txHz", "editor.col.tx", "text", txFreq(t), { format: mhz, numeric: true }))),
-			tx(col("power", "editor.col.power", "select", pick, { options: () => powerOptions(t) })),
+			tx(col("power", "editor.col.power", "select", powerPick, { options: (r) => powerOptions(t, r) })),
 			only("fm", col("bw", "editor.col.bw", "select", pick, { options: () => [[12.5, "12.5"], [25, "25"]] })),
 			only("fm", col("rxTone", "editor.col.rx_tone", "text", tone(t), { format: (v) => toneText(v, t), editValue: (v) => v, combo: toneCombo(t) })),
 			tx(only("fm", col("txTone", "editor.col.tx_tone", "text", tone(t), { format: (v) => toneText(v, t), editValue: (v) => v, combo: toneCombo(t) }))),
@@ -220,7 +253,8 @@ export function columns(table, m, t, { features = null } = {}) {
 		return [
 			col("name", "editor.col.name", "text", name(LIMITS.name)(t)),
 			{ key: "count", label: t("editor.col.channels"), type: "number", readOnly: true, get: (r) => r.channels.length, width: "7rem" },
-			{ key: "list", label: t("editor.col.members"), type: "text", readOnly: true, get: (r) => r.channels.map((c) => refLabel(c, t)).join(", ") },
+			// Numbered by place in the zone, 1 up, as the radio shows them
+			{ key: "list", label: t("editor.col.members"), type: "text", readOnly: true, get: (r) => r.channels.map((c, i) => `${i + 1} ${refLabel(c, t)}`).join(", ") },
 		];
 	case "contacts":
 		return [
@@ -351,7 +385,7 @@ export function channelForm(m, t, { features = null } = {}) {
 		txt("name", "editor.col.name", name(LIMITS.name)(t)),
 		sel("mode", "editor.col.mode", mode.options, { get: mode.get, set: mode.set }),
 		{ type: "note", key: "kindNote", text: (value, w) => (w?.kind && !ownFreqs(w) ? t("editor.modes.freqs_system") : "") },
-		{ ...sel("power", "editor.col.power", () => powerOptions(t)), disabled: noTx },
+		{ ...sel("power", "editor.col.power", (r) => powerOptions(t, r), { set: (r, v) => void powerPick(r, "power", v) }), disabled: noTx },
 		// in a receive-only band TX follows RX, locked (rxFreq); RX Only locks TX where it is
 		{ type: "pair", key: "freqs", show: ownFreqs, disabled: noTx,
 			fields: [txt("rxHz", "editor.col.rx", rxFreq(t), mhz), { ...txt("txHz", "editor.col.tx", txFreq(t), mhz), disabled: noTx, follows: "rxHz", followsIf: listening }], buttons: [
@@ -591,7 +625,8 @@ export function formDialog(title, fields, record, t, onSave, opts = {}) {
 
 // --- Members of a zone or an RX group list ---
 
-export function membersDialog(title, members, pool, max, t, label, onSave) {
+// numbered: the chosen list shows each member's place, 1 up (a zone's channels: the number the radio shows)
+export function membersDialog(title, members, pool, max, t, label, onSave, { numbered = false } = {}) {
 	let list = members.slice();
 	const filter = h("input", { type: "search", placeholder: t("editor.filter"), "aria-label": t("editor.filter") });
 	const avail = h("select", { multiple: true, size: 14, class: "members-list", "aria-label": t("editor.members.available") });
@@ -602,7 +637,8 @@ export function membersDialog(title, members, pool, max, t, label, onSave) {
 		const inList = new Set(list);
 		avail.replaceChildren(...pool.filter((x) => !inList.has(x) && label(x).toLowerCase().includes(f))
 			.map((x) => Object.assign(h("option", {}, label(x)), { _v: x })));
-		chosen.replaceChildren(...list.map((x) => Object.assign(h("option", {}, typeof x === "number" ? t("editor.missing", { n: x }) : label(x)), { _v: x })));
+		chosen.replaceChildren(...list.map((x, i) => Object.assign(h("option", {}, (numbered ? `${i + 1} · ` : "") +
+			(typeof x === "number" ? t("editor.missing", { n: x }) : label(x))), { _v: x })));
 		count.textContent = t("editor.members.count", { n: list.length, max });
 	};
 	const picked = (sel) => [...sel.selectedOptions].map((o) => o._v);

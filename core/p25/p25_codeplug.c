@@ -250,6 +250,15 @@ bool p25_trunk_load(uint16_t number, const channel_t *ch, p25_trunk_cfg_t *out)
 	uint8_t p[1 + CODEPLUG_TAG_HEAD_MAX];
 	int n = codeplug_tag_params(number, ch, p, 1);
 	out->follow_all = n >= 1 && (p[0] & P25_TCH_FOLLOW_ALL) != 0;
+	// The RX group list's talk groups (its private contacts left out): followed too
+	static listen_list_t list;	// the radio task only
+	if (ch->listen_list != 0 && codeplug_listen_list(ch->listen_list, &list)) {
+		for (uint8_t i = 0; i < list.count && out->ngroups < CODEPLUG_LIST_LEN; i++) {
+			contact_t c;
+			if (codeplug_contact(list.contacts[i], &c) && c.type != CONTACT_PRIVATE && c.id != 0u && c.id <= 0xFFFFu)
+				out->groups[out->ngroups++] = (uint16_t)c.id;
+		}
+	}
 	if ((t.flags & P25_TAG_NO_FALLBACK) == 0) {
 		bool own = (t.flags & CODEPLUG_TAG_FALLBACK) != 0;
 		uint16_t fb = own ? t.fb_chan : sy.fb_chan;

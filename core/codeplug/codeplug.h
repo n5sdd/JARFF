@@ -171,6 +171,9 @@ void codeplug_radio_name(char out[CODEPLUG_NAME_LEN + 1]);
 bool codeplug_set_radio_name(const char *name);
 // The two boot screen text lines the CPS writes (empty when unset or not in this codeplug)
 void codeplug_boot_text(char line1[CODEPLUG_NAME_LEN + 1], char line2[CODEPLUG_NAME_LEN + 1]);
+// Bytes of the custom data area (flash image 0x00000 to 0x0FFFF, open-firmware-cps.md 7.4): the startup picture
+// (codeplug/boot_image.h). False past the area or without flash
+bool codeplug_custom_read(uint32_t off, void *buf, uint32_t len);
 bool codeplug_set_boot_text(const char *line1, const char *line2);
 // The quick-key slots (EEPROM 0x7524, 10 x 2 bytes LE): RadioFoundry keeps the side key assignment there
 // (core/input/keyassign.h). Read: all 0 and false without an open-firmware codeplug. Write: the first edit stores the

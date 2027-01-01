@@ -2,7 +2,7 @@
 
 # 为电台编程
 
-电台频率保存信道、区域、联系人、接收组列表、DMR ID 数据库和你的 DMR ID。请在项目网站 [radiofoundry.org](https://radiofoundry.org/codeplug/index.html) 上用**电台频率编辑器**编辑它。它运行在基于 Chromium 的浏览器（Chrome、Edge、Opera）中，无需安装任何东西，并可通过 USB 或编程线与每款 RadioFoundry 电台配合使用。免费电台频率编辑器 qdmr 是另一种选择。
+电台频率保存信道、区域、联系人、接收组列表、DMR ID 数据库和你的 DMR ID。请在项目网站 radiofoundry.org 上用**电台频率编辑器**编辑它。它运行在基于 Chromium 的浏览器（Chrome、Edge、Opera）中，无需安装任何东西，并可通过 USB 或编程线与每款 RadioFoundry 电台配合使用。免费电台频率编辑器 qdmr 是另一种选择。
 
 | 程序 | 运行于 | 用途 |
 |---|---|---|

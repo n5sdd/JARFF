@@ -25,7 +25,12 @@
 // amplifier): near the top of hal_bcast.h's scale, leaving the knob the control
 #define RADIO_BCAST_VOLUME_FIXED	12
 
-// This radio has a broadcast receiver the core may use (CAP_BCAST_FM and board.bcast)
+// This radio has a broadcast receiver (CAP_BCAST_FM and board.bcast), whether or not it is turned on
+bool radio_bcast_hw(void);
+// The broadcast receiver is on (Settings > Talk & listen > FM broadcast, the codeplug's key; on at start). Off, the
+// broadcast band is like any band the radio receives with its channel receiver; a reload (radio_req_reload) retunes
+void radio_bcast_set_enabled(bool on);
+// This radio has a broadcast receiver the core may use: there and turned on
 bool radio_bcast_capable(void);
 // hz is in the broadcast receiver's range on this radio (false when there is none)
 bool radio_bcast_band(uint32_t hz);

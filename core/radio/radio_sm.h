@@ -105,6 +105,16 @@
 #define RADIO_SCAN_AIR_PROBE_MS	700	// P25, NXDN: a carrier, waiting for a call of the channel's NAC or RAN (the engine
 					// starts at the retune; a P25 voice frame and its NID come every 180 ms)
 #endif
+// A P25 trunked channel in a zone scan (JARFF, Settings > Talk & listen > Scan trunked P25): the
+// trunk follower hunts the system's control channel for up to FIND, then the stop watches it for VISIT for a grant to
+// one of the channel's talk groups. A followed call holds the stop as any call does
+#define RADIO_SCAN_TRUNK_FIND_MS	1000
+#define RADIO_SCAN_TRUNK_VISIT_MS	2000
+// JARFF: a watched zone scan (radio_scan_shown) keeps a stop up this long after it is drawn, and
+// never waits longer than the second figure for a screen that doesn't draw
+#define RADIO_SCAN_SHOW_MS	60
+#define RADIO_SCAN_SHOW_MAX_MS	400
+#define RADIO_SCAN_TRUNK_HOLD_MS	400	// control channel blocks this recent still count (a gap between them)
 #define RADIO_SCAN_AIR_SYNC_MS	1500	// P25, NXDN: such a call heard, waiting for the field its squelch needs (a P25
 					// late entry's link control comes every 360 ms, an NXDN VCALL in each SACCH superframe)
 // Dual watch with a second receiver (board.rx2): how often its settings go again (the link drops repeats), how long
@@ -416,6 +426,13 @@ typedef struct {
 	// the check heard none on, which holds when the scan goes back to it. SCAN_NO_POS: none
 	uint16_t scan_twin_fm;
 	uint16_t scan_fm_heard;
+	// A zone scan's trunked P25 stop (JARFF): when the sweep arrived, and when the control channel
+	// was first held there (0 = not yet). The stop is left by these even if its own timers keep restarting
+	uint32_t scan_arrived_ms;
+	uint32_t scan_cc_ms;
+	// Speeds 9 and 10 look at a trunked system only every few seconds: when the sweep last left one (0 = not yet)
+	uint32_t scan_left_trunk_ms;
+	bool scan_on_trunk, scan_skip_trunk;
 	bool scan_twin_digital;
 #if CONFIG_DUAL_WATCH
 	bool rx2_on;			// the second receiver (board.rx2) holds the other channel; the main one stays on dual_sel
@@ -460,6 +477,7 @@ typedef struct {
 #if CONFIG_SIG_TONES
 	uint32_t fm_pre_ms;		// FM: PTT is down and the start tone plays on the speaker before keying (fm_start_before_key); its start, 0 = none
 	uint8_t fm_pre_go;		// ptt_down's second pass: 1 = the tone has played (key now), 2 = key without waiting
+	bool fm_pre_burst;		// the hold is a PTT key-up's: the channel's tone burst follows it (not VOX's)
 #endif
 #if CONFIG_DTMF
 	bool dtmf_held;			// the key of the digit sounding (view.dtmf) is still down
@@ -523,6 +541,10 @@ typedef struct {
 	uint8_t name_count;
 	radio_name_t lookups[RADIO_LOOKUPS];	// cache of codeplug_contact_find / dmr_iddb_lookup answers ("" = none)
 	uint8_t lookup_next;
+#if CONFIG_P25
+	uint32_t p25_name_tg;	// the talk group view.p25_tg_name was looked up for, 0 = none (JARFF)
+	uint32_t p25_name_src;		// the unit view.p25_src_name is for
+#endif
 	// A talk target chosen for now (RREQ_DMR_TARGET / _CONTACT / _CALL_BACK), on channel manual_ch
 	bool manual;
 	uint32_t manual_id;

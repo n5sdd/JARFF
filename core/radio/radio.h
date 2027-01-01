@@ -42,6 +42,7 @@ typedef struct {
 #include "radio/radio_p25.h"
 #include "radio/radio_nxdn.h"
 #include "radio/radio_ysf.h"
+#include "radio/radio_dstar.h"
 
 typedef enum {
 	RS_IDLE,	// receiving, squelch closed
@@ -75,6 +76,7 @@ typedef enum {
 	TXDENY_NO_PA_CAL,	// the board refused and has no drive for this power level here (hal_radio_t.tx_drive_level 0)
 	TXDENY_UNLOCKED,	// the synthesizer has no lock on this channel (radio_view_t.rx_unlocked): it would key off frequency
 	TXDENY_NO_CALLSIGN,	// YSF: no callsign set (Settings > My radio > YSF callsign)
+	TXDENY_P25_NOT_HAM,	// P25 outside the amateur bands: receive only (radio_ham_band)
 } tx_deny_t;
 
 // Busy channel lockout (FM): CARRIER refuses PTT while anything is heard on the channel; WRONG_TONE only while a
@@ -576,12 +578,19 @@ typedef struct {
 	bool tx_released;	// FM: PTT is up and the sub-audio tail runs
 #if CONFIG_P25
 	radio_p25_view_t p25;	// P25 conventional (docs/spec/p25.md 7): the call heard, the engine's transmit state
+	// The talk group of the P25 call heard (p25.dst, a group call): its contact's name, "" when none names it (N5SDD a
+	// RadioFoundry Fork v0.2.9). Looked up by the radio task, once per talk group (the DMR call's name cache)
+	char p25_tg_name[CODEPLUG_NAME_LEN + 1];
+	char p25_src_name[CODEPLUG_NAME_LEN + 1];	// the talking unit's contact name, "" none
 #endif
 #if CONFIG_NXDN
 	radio_nxdn_view_t nxdn;	// NXDN conventional (docs/spec/nxdn.md 6): the same
 #endif
 #if CONFIG_YSF
 	radio_ysf_view_t ysf;	// YSF DN (docs/spec/ysf.md 5): the same
+#endif
+#if CONFIG_DSTAR
+	radio_dstar_view_t dstar;	// D-STAR DV (docs/spec/dstar.md 9): the same
 #endif
 #if CONFIG_DMR_TRUNK
 	radio_t3_brief_t t3;
@@ -718,6 +727,13 @@ void radio_req_clear_temporary(void);		// BACK on Home: revert temporary changes
 // (view.split_ok). Refused while transmitting
 void radio_req_split(uint8_t split);
 void radio_req_retune(void);			// tune again now, or after the transmission (the reference trim changed)
+void radio_voice_prompts_set(bool on);	// channel numbers spoken: Settings > Sound > Voice prompts
+void radio_zone_memory_set(bool on);	// a zone comes back to its last channel: JARFF, Settings > Talk & listen
+void radio_scan_speed_set(uint8_t speed);
+void radio_scan_trunk_set(bool on);	// a zone scan visits P25 trunked channels: JARFF, Settings > Talk & listen	// 1-10 (0: 3, as before): JARFF, Settings > Talk & listen > Scan speed
+// JARFF: the screen's side of a zone scan, so each stop can be seen. The UI says it shows Home
+// (watched) and, after a redraw, which zone position it drew; a watched scan waits for the draw before it moves on
+void radio_scan_shown(bool watched, uint16_t zone_pos, uint32_t now_ms);
 void radio_req_reload(void);			// the settings' preferences changed (squelch, master power, DMR ID)
 // FM bandwidth and sub-audio. On a channel these are temporary changes (P7); in the VFO they change the VFO itself.
 // Refused on DMR channels, while transmitting, and for tones tones_valid() rejects
@@ -781,8 +797,9 @@ void radio_req_dmr_privacy(uint8_t type, uint16_t key);
 // and zone position pos. Stop stays where the scan is, cancel goes back to where it started. Nuisance leaves the
 // current stop out until the scan ends and moves on. Any channel, zone or VFO change, PTT, or hotspot mode stops it
 // (dual watch: PTT doesn't, and a change starts from the selected channel; radio_req_dual)
-typedef enum { RSCAN_STOP, RSCAN_ZONE, RSCAN_VFO, RSCAN_DUAL, RSCAN_CANCEL, RSCAN_NUISANCE, RSCAN_TOGGLE } radio_scan_cmd_t;
+typedef enum { RSCAN_STOP, RSCAN_ZONE, RSCAN_VFO, RSCAN_DUAL, RSCAN_CANCEL, RSCAN_NUISANCE, RSCAN_TOGGLE, RSCAN_PRIORITY } radio_scan_cmd_t;
 void radio_req_scan(uint8_t cmd);		// radio_scan_cmd_t; TOGGLE: stop if scanning, else zone (or VFO in the VFO)
+uint16_t radio_zone_priority(uint16_t zone);	// codeplug channel number, 0 = none
 void radio_req_scan_vfo(uint32_t lo_hz, uint32_t hi_hz);
 void radio_req_scan_dual(uint16_t pos);		// the current channel (selected) and zone position pos
 // Dual watch (CONFIG_DUAL_WATCH; docs/spec/radio-features.md 2.1): the receiver alternates between two channels, each

@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check the README's feature table and [docs/feature-matrix.md](https://github.com/radiofoundry/radiofoundry/blob/main/docs/feature-matrix.md)
+        Check the README's feature table and [docs/feature-matrix.md](https://github.com/n5sdd/JARFF/blob/main/docs/feature-matrix.md)
         first: it may be planned or behind a build switch.
   - type: textarea
     id: need

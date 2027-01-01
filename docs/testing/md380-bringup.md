@@ -18,7 +18,7 @@ change when one fails.
 
 ## Status (2026-10-18)
 
-On-air results from a tester's radio (1 W, against an AnyTone 878, [issue 3](https://github.com/radiofoundry/radiofoundry/issues/3)):
+On-air results from a tester's radio (1 W, against an AnyTone 878, issue 3):
 
 | Test | Result |
 |---|---|

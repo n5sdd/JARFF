@@ -418,7 +418,7 @@ The configured system identity still has to match; receive-only operation never 
 
 For a ham P25 trunked system, RadioFoundry recommends one identity: WACN 0x32350, any system ID, and NAC 0x293 on the
 control channel. **Add Recommended Ham System** on the editor's **Systems** tab fills a P25 trunked system in with
-those values and transmit on; the template [ham-p25-trunked.yaml](https://github.com/radiofoundry/radiofoundry/blob/main/docs/examples/ham-p25-trunked.yaml) holds the system, a channel
+those values and transmit on; the template [ham-p25-trunked.yaml](https://github.com/n5sdd/JARFF/blob/main/docs/examples/ham-p25-trunked.yaml) holds the system, a channel
 and the BrandMeister talkgroups. P25 talkgroups go up to 65535, so a BrandMeister talkgroup above that has no P25
 number. The reasons are in [Recommended ham trunked systems](../spec/ham-trunking.md#3-p25-trunked).
 

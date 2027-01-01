@@ -376,7 +376,10 @@ export function modeEntries(m, entries, baseNames = () => new Map(), sizing = fa
 		const src = here && here.kind === c.kind ? here : read && read.kind === c.kind ? read : null;
 		const mod = kindRow(c.kind)?.module;
 		let params = src ? src.params : new Uint8Array(0);
-		if (mod && !(src && sameValue(mod.decode(src.params), c.params))) params = mod.encode(c.params, src?.params ?? null);
+		// A kind may say its stored bytes are an older form of the same fields (mod.stale): written again then too,
+		// such as a D-STAR channel saved before RPT1 / RPT2 were padded (v0.5.2)
+		if (mod && !(src && sameValue(mod.decode(src.params), c.params) && !mod.stale?.(src.params)))
+			params = mod.encode(c.params, src?.params ?? null);
 		let flags = (src ? src.flags & (0xF0 | TAG.reserved) : 0) | (c.tagTx ? TAG.tx : 0) | (c.baseOwn ? TAG.baseOwn : 0);
 		for (const [k, bit] of Object.entries(mod?.flags ?? {})) flags = c[k] ? flags | bit : flags & ~bit;
 		const fb = fallbackOut(c.fallback, src?.fbChan, src?.fbCheck);
@@ -497,13 +500,25 @@ export function validateModes(m, err, warn, { features = null, baseNames } = {})
 		}
 		if (typeof c.fallback === "number") warn("channels", c, "fallback", "mode_fallback_stale", { number: c.fallback });
 		else if (c.fallback?.kind) warn("channels", c, "fallback", "mode_fallback_kind");
-		mod.validate?.(c, c.params, { err: (f, code, p = {}) => err("channels", c, f, code, p), warn: (f, code, p = {}) => warn("channels", c, f, code, p) });
+		// A mode's own check that throws is a problem on the channel, never a stop: one broke every read of a codeplug
+		// with a D-STAR channel (v0.4.7)
+		try {
+			mod.validate?.(c, c.params, { err: (f, code, p = {}) => err("channels", c, f, code, p), warn: (f, code, p = {}) => warn("channels", c, f, code, p) });
+		} catch (e) {
+			err("channels", c, "kind", "mode_check_failed", { error: String(e?.message || e) });
+		}
 		// a module says whether the channel transmits encrypted or scrambled (encryptsTx)
 		if (mod.encryptsTx?.(c, c.params) && kindTx(c) && amateurFreq(c.txHz)) warn("channels", c, "txHz", "crypto_amateur");
 	}
 	for (const k of KINDS) {
 		const st = k.module.settings, s = m.modeSettings?.[k.id];
-		if (st && s) st.validate(s, { err: (f, code, p = {}) => err("general", null, f, code, p), warn: (f, code, p = {}) => warn("general", null, f, code, p) });
+		if (st && s) {
+			try {
+				st.validate(s, { err: (f, code, p = {}) => err("general", null, f, code, p), warn: (f, code, p = {}) => warn("general", null, f, code, p) });
+			} catch (e) {
+				err("general", null, st.key, "mode_check_failed", { error: String(e?.message || e) });
+			}
+		}
 	}
 	if (!m.base) return;
 	const state = decodeArea(m.base.bytes).state;

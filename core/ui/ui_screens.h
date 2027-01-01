@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// Copyright (c) 2026 Stephen Davidson (Classic screen style and themes)
 // Screen drawing (docs/ux/wireframes): layout from the display size, no task or input code, so host tests and the
 // host simulator can render any screen at any geometry
 #ifndef UI_SCREENS_H
@@ -53,6 +54,7 @@ typedef struct {
 typedef struct {
 	bool vfo;		// the VFO, not a channel
 	uint16_t number;	// codeplug channel number (0: the VFO)
+	uint16_t zpos;		// its place in the zone, 1-based: the number the Classic style shows
 	uint8_t mode;		// radio_mode_t
 	bool am;		// an FM channel (or the VFO) received in AM: the air band (radio_am_channel)
 	uint32_t rx_hz;
@@ -124,6 +126,7 @@ typedef struct {
 	uint8_t diag_first;	// first board line on the diagnostics page
 	bool locked;		// keys locked (long QUICK)
 	bool scanning;
+	bool scan_plain;	// Home shows the word SCANNING alone while the scan looks (Settings, Scan screen)
 	uint8_t usb_net;	// UI_USB_NET_*: the status strip's USB network word and link arrows
 	uint8_t gps;		// UI_GPS_*: the status strip's GPS icon
 	bool hints;		// the hint row is shown (Settings > Display)
@@ -206,14 +209,36 @@ typedef struct {
 	color_t chnum;			// Home's channel number
 	color_t strip_bg;		// the filled status strip's background (its text is pill_dark_fg)
 	color_t strip_warn;		// warnings on it
+	color_t info;			// secondary readouts (the Classic style's TX line, its audio word and meter): cyan
+	color_t badge;			// the Classic style's A / B channel tag (its letter is pill_fg)
+	color_t badge2;			// the Classic style's memory tag ("M")
 } ui_colors_t;
 extern ui_colors_t ui_col;
-// Color theme on color displays (Settings > Display), the values of settings_t.theme. Night is shades of pure red
-// on black, for eyes adapted to the dark: it has no highlight color of its own choosing
-enum { UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT, UI_THEME_COUNT };
+// Color theme on color displays (Settings > Display), the values of UI_SET_THEME. Night is shades of pure red
+// on black, for eyes adapted to the dark: it has no highlight color of its own choosing. The first four are kept in
+// settings_t.theme bits 0-1; the rest in settings_t.ui_look (settings_ui_theme)
+// Night and Night (green) are one hue only (ui_theme_mono)
+enum {
+	UI_THEME_DARK, UI_THEME_LIGHT, UI_THEME_HIGH_CONTRAST, UI_THEME_NIGHT,
+	UI_THEME_NAVY,		// navy with white text and a red highlight
+	UI_THEME_AMBER,		// amber on black, as an old LCD
+	UI_THEME_TACTICAL,	// olive and sand
+	UI_THEME_OCEAN,		// deep blue and aqua
+	UI_THEME_SLATE,		// a light gray-blue theme for daylight
+	UI_THEME_NIGHT_GREEN,	// Night's green twin: shades of pure green on black (JARFF v0.5.1)
+	UI_THEME_COUNT
+};
+
+// Screen style (Settings > Display), the values of UI_SET_STYLE: Classic is a channel-first Home with the frequency
+// centered and large, a signal scale and soft keys, menus with a centered title, check boxes for options and OK /
+// Return at the bottom; Standard is the original layout
+enum { UI_STYLE_CLASSIC, UI_STYLE_STANDARD, UI_STYLE_COUNT };
+void ui_style_set(uint8_t style);
+bool ui_style_classic(void);
 // After ui_layout_init; a value out of range is the dark theme
 void ui_theme_set(uint8_t theme);
 uint8_t ui_theme_get(void);
+bool ui_theme_mono(void);	// Night or Night (green): one hue only, no highlight color of its own choosing
 // Color displays (Settings > Display): the highlight color (UI_ACCENT_*, ui_svc.h) for list and tile focus and Home's
 // channel number, and whether the status strip is filled with it. Both re-apply the theme's colors
 void ui_accent_set(uint8_t accent);
@@ -242,6 +267,9 @@ void ui_draw_banner(const ui_state_t *s);
 #define UI_ITEM_EDIT	0x08u	// the row's inline editor is open
 #define UI_ITEM_INFO	0x10u	// a text line, not something to pick (never focused)
 #define UI_ITEM_PREVIEW	0x20u	// the label is the start of a longer text (a message): shortened at its end, not the middle
+#define UI_ITEM_CHECK	0x40u	// one of a set of options: a check box before the label (the Classic style; the
+				// value is left out there)
+#define UI_ITEM_CHECKED	0x80u	// ... the option in use: the box is checked
 
 typedef struct {
 	char label[36];
@@ -277,6 +305,7 @@ bool ui_list_body_fits(const ui_state_t *s, const ui_list_t *l);
 
 // The boot screen: the mark, the name, the owner's two boot text lines (empty: left out), board and version
 void ui_draw_splash(const char *board_name, const char *version, const char *line1, const char *line2);
+void ui_heard_note(const radio_view_t *v);	// Last heard: call with each new view
 void ui_draw_home(const radio_view_t *v, const ui_state_t *s);
 #if CONFIG_DUAL_WATCH
 // Home while dual watch runs: both channels, each with its frequency, which one PTT uses (PTT) and which one a call is
@@ -330,6 +359,11 @@ const char *ui_power_name(uint8_t level, uint32_t tx_hz);
 // A call from a dialing gateway on the trunked system in use (CONFIG_DMR_TRUNK_GW): the caller's number it gave
 // (dmr-trunking.md 7.6), else "Phone line"; false (nothing written) for any other source
 bool ui_sb_gw_caller(sbuf_t *b, uint32_t src);
+
+#if CONFIG_P25
+// A P25 call's talk group by its name or number, or the unit called (UI_SET_P25_TG; JARFF)
+void ui_p25_target(sbuf_t *b, const radio_view_t *v);
+#endif
 
 #if CONFIG_YSF
 // A YSF caller with what the call is: "DN: N1ABC", "VW: N1ABC", "DATA: N0RPT" (RADIO_YSF_SUB_*; a voice we don't play

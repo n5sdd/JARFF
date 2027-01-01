@@ -4,16 +4,47 @@
 // screenshots page's radio picker.
 
 import { initLanguageHint } from "./langhint.js";
+import { initDocsRadio } from "./docsradio.js";
 
 const root = document.documentElement;
 
 initLanguageHint();
+initDocsRadio();
 
 document.querySelector(".theme-toggle")?.addEventListener("click", () => {
 	const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
 	root.dataset.theme = dark ? "light" : "dark";
 	try { localStorage.setItem("rfoundry-theme", root.dataset.theme); } catch (e) { /* private mode: not remembered */ }
 });
+
+// The "Top" button (JARFF v0.5): shown once the page is scrolled a screen down; its ring fills as the page
+// scrolls, so at the bottom it is a full circle. A click goes back to the top (smoothly, unless the person asks for
+// reduced motion) and puts the focus on the page's start
+const toTop = document.querySelector(".to-top");
+if (toTop) {
+	let ticking = false;
+	const place = () => {
+		ticking = false;
+		const max = document.documentElement.scrollHeight - innerHeight;
+		const y = scrollY;
+		toTop.hidden = max < innerHeight * 0.5 || y < Math.min(innerHeight * 0.75, max * 0.5);
+		const f = max > 0 ? Math.min(1, y / max) : 0;
+		toTop.style.setProperty("--to-top-fill", (f * 360).toFixed(1) + "deg");
+		toTop.classList.toggle("at-bottom", f > 0.98);
+	};
+	const soon = () => { if (!ticking) { ticking = true; requestAnimationFrame(place); } };
+	addEventListener("scroll", soon, { passive: true });
+	addEventListener("resize", soon);
+	new ResizeObserver(soon).observe(document.body);
+	toTop.addEventListener("click", (e) => {
+		e.preventDefault();
+		const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		scrollTo({ top: 0, behavior: "instant" });	// JARFF: at once, no scrolling to watch
+		const start = document.getElementById("main");
+		if (start) { start.setAttribute("tabindex", "-1"); start.focus({ preventScroll: true }); }
+	});
+	place();
+}
 
 const navToggle = document.querySelector(".nav-toggle");
 navToggle?.addEventListener("click", () => {

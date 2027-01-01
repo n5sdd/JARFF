@@ -17,15 +17,7 @@ body:
         # generated: tools/boards.py docs radios; edit boards/*/board.toml
         - Baofeng DM-32UV
         - Baofeng DM-1701 / Retevis RT84
-        - Baofeng DM-1801 Pro / DM-1801
         - Radioddity DB25-D PRO / Kydera CDR-300UV
-        - TYT MD-380 / MD-390 / Retevis RT3
-        - TYT MD-UV380 / MD-UV390 / Retevis RT3S / MD-UV390 Plus 10 W
-        - TYT MD-9600 / Retevis RT90
-        - Radioddity GD-88 / Kydera DR-880UV
-        - AnyTone AT-D578UV / AT-D578UV PRO / AT-D578UV PLUS
-        - Retevis RT10
-        - Baofeng DM-36 / DM36UV / DM36PRO / DM36 PLUS / DM36Ultra / MD36UV / AT36D / GT36D
         # end generated
         - Not radio-specific (tools, web site, docs)
         - Other (say which below)
@@ -114,7 +106,7 @@ body:
         If the radio restarted or froze, open Settings > Advanced > Crash log before you switch it off (switching off
         may lose the record) and copy what it shows, or attach a photo of the screen. With the radio on USB,
         `tools/rfoundry_debug.py crash` prints the same record. "No crash recorded" is worth saying too.
-        [How the crash log works](https://github.com/radiofoundry/radiofoundry/blob/main/docs/user/17-settings.md#crash-log).
+        [How the crash log works](https://github.com/n5sdd/JARFF/blob/main/docs/user/17-settings.md#crash-log).
   - type: textarea
     id: debug
     attributes:
@@ -128,7 +120,7 @@ body:
     attributes:
       label: Before you send
       options:
-        - label: I searched the open issues and [docs/spec/gotchas.md](https://github.com/radiofoundry/radiofoundry/blob/main/docs/spec/gotchas.md).
+        - label: I searched the open issues and [docs/spec/gotchas.md](https://github.com/n5sdd/JARFF/blob/main/docs/spec/gotchas.md).
           required: true
         - label: Nothing attached is a codec, stock firmware, key, dump or recording.
           required: true

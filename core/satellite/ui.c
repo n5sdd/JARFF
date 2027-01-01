@@ -86,9 +86,12 @@ bool ui_svc_satellite_tle_age(uint32_t epoch, uint16_t *age_days)
 
 uint8_t ui_svc_satellite_selected(void)
 {
-	settings_t settings;
+	static settings_t settings;	// one byte of about 1 KB: not on the UI task's stack
+	storage_lock();
 	settings_read(&settings);
-	return settings.satellite_index;
+	uint8_t index = settings.satellite_index;
+	storage_unlock();
+	return index;
 }
 
 bool ui_svc_satellite_select(uint8_t index)

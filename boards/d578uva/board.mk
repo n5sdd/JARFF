@@ -46,3 +46,7 @@ BOARD_PACKET_MODEM := y
 BOARD_SLOPE_TAP := y
 BOARD_VOLUME_B := y
 BOARD_TEMP := y
+
+# JARFF: short of RAM, so zone memory (last and priority channel) covers the first 8 zones, Last
+# heard keeps 8 calls, and the voice prompts stream through a smaller buffer
+MCU_DEFS   += -DSETTINGS_ZONE_LAST=8 -DHEARD_N=8 -DSAY_RING=512u

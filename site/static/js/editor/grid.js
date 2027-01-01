@@ -27,15 +27,31 @@ function pencil() {
 // A column: {key, label, type: "text" | "number" | "select" | "bool", get(row), set(row, value) -> error string or
 // undefined, format(value), options(row) -> [[value, label]], width, readOnly}
 export class Grid {
-	constructor({ columns, rows, onChange, onSelect, onOpen, t, empty = "" }) {
-		Object.assign(this, { columns, rows, onChange, onSelect, onOpen, t, empty });
+	// pageSize: rows a page (JARFF v0.2.9: the Channels tab, 25 by default), 0 or none for one list;
+	// pageKey: where the chosen size is kept in this browser
+	constructor({ columns, rows, onChange, onSelect, onOpen, t, empty = "", pageSize = 0, pageKey = "" }) {
+		Object.assign(this, { columns, rows, onChange, onSelect, onOpen, t, empty, pageKey });
+		this.pageSize = pageSize;
+		if (pageKey) {
+			try {
+				const v = Number(localStorage.getItem(pageKey));
+				if (Number.isFinite(v) && localStorage.getItem(pageKey) !== null) this.pageSize = v === 0 ? 0 : Math.max(15, v);
+			} catch {
+				// no storage: the default
+			}
+		}
+		this.page = 0;
+		this.pagerTop = h("div", { class: "grid-pager" });
+		this.pagerBottom = h("div", { class: "grid-pager" });
 		this.filter = "";
 		this.sort = null;	// {key, dir}
 		this.selected = new Set();
 		this.focus = { row: 0, col: 0 };
-		this.el = h("div", { class: "grid-wrap" });
+		// the pagers outside the scrolling box, so they stay in view
+		const wrap = h("div", { class: "grid-wrap" });
 		this.table = h("table", { class: "grid", role: "grid" });
-		this.el.append(this.table);
+		wrap.append(this.table);
+		this.el = h("div", { class: "grid-outer" }, this.pagerTop, wrap, this.pagerBottom);
 		this.table.addEventListener("keydown", (e) => this.key(e));
 		this.table.addEventListener("dblclick", (e) => {
 			const td = e.target.closest("td[data-col]");
@@ -104,7 +120,12 @@ export class Grid {
 				h("button", { type: "button", class: "grid-sort", onclick: () => this.sortBy(c.key) }, c.label));
 		}));
 		const body = h("tbody");
+		const pages = this.pages();
+		this.page = Math.max(0, Math.min(pages - 1, this.page));
+		const first = this.pageSize ? this.page * this.pageSize : 0;
+		const last = this.pageSize ? Math.min(this.view.length, first + this.pageSize) : this.view.length;
 		this.view.forEach((r, i) => {
+			if (i < first || i >= last) return;
 			const check = h("input", {
 				type: "checkbox", "aria-label": this.t("editor.grid.select_row"),
 				onchange: (e) => {
@@ -127,18 +148,64 @@ export class Grid {
 		const cols = this.columns.length + 1 + (this.onOpen ? 1 : 0);
 		if (!this.view.length) body.append(h("tr", {}, h("td", { colspan: cols, class: "muted grid-empty" }, this.rows.length ? this.t("editor.grid.no_match") : this.empty)));
 		this.table.replaceChildren(h("thead", {}, head), body);
+		this.renderPager(first, last);
 		const cell = this.cell(this.focus.row, this.focus.col);
 		if (cell) cell.tabIndex = 0;
-		else this.cell(0, 0)?.setAttribute("tabindex", "0");
+		else this.cell(first, 0)?.setAttribute("tabindex", "0");
+	}
+
+	pages() {
+		return this.pageSize ? Math.max(1, Math.ceil(this.view.length / this.pageSize)) : 1;
+	}
+
+	// Go to a page (0-based); the focus goes to its first row
+	goPage(n) {
+		this.page = Math.max(0, Math.min(this.pages() - 1, n));
+		this.focus = { row: this.pageSize * this.page, col: this.focus.col };
+		this.render();
+	}
+
+	// ‹‹ ‹ Page 2 of 8 (26-50 of 190) › ›› and the page size; hidden when there's no paging to offer
+	renderPager(first, last) {
+		const t = this.t, pages = this.pages(), n = this.view.length;
+		const sizes = [15, 25, 50, 100, 0];	// 15 the fewest: a 1080p screen shows about 17 rows
+		const make = () => {
+			if (!this.pageKey && !this.pageSize) return [];
+			const b = (label, aria, to, off) => h("button", { type: "button", class: "btn btn-quiet", "aria-label": aria, title: aria, disabled: off,
+				onclick: () => this.goPage(to) }, label);
+			const size = h("select", { "aria-label": t("editor.grid.per_page"), onchange: (e) => {
+				this.pageSize = Number(e.target.value);
+				try {
+					if (this.pageKey) localStorage.setItem(this.pageKey, String(this.pageSize));
+				} catch {
+					// kept for this page only
+				}
+				this.page = 0;
+				this.render();
+			} }, ...sizes.map((v) => h("option", { value: String(v), selected: v === this.pageSize }, v ? String(v) : t("editor.grid.all"))));
+			return [
+				b("«", t("editor.grid.first_page"), 0, this.page === 0),
+				b("‹", t("editor.grid.prev_page"), this.page - 1, this.page === 0),
+				h("span", { class: "grid-page" }, pages > 1 ? t("editor.grid.page_of", { page: this.page + 1, pages, from: n ? first + 1 : 0, to: last, n })
+					: t("editor.grid.rows_n", { n })),
+				b("›", t("editor.grid.next_page"), this.page + 1, this.page >= pages - 1),
+				b("»", t("editor.grid.last_page"), pages - 1, this.page >= pages - 1),
+				h("label", { class: "grid-size" }, t("editor.grid.per_page"), " ", size),
+			];
+		};
+		this.pagerTop.replaceChildren(...make());
+		this.pagerBottom.replaceChildren(...(pages > 1 ? make() : []));
 	}
 
 	sortBy(key) {
 		this.sort = this.sort?.key === key ? (this.sort.dir > 0 ? { key, dir: -1 } : null) : { key, dir: 1 };
+		this.page = 0;
 		this.render();
 	}
 
 	setFilter(text) {
 		this.filter = text;
+		this.page = 0;
 		this.render();
 	}
 
@@ -168,6 +235,11 @@ export class Grid {
 		j = Math.max(0, Math.min(this.columns.length - 1, j));
 		this.cell(this.focus.row, this.focus.col)?.setAttribute("tabindex", "-1");
 		this.focus = { row: i, col: j };
+		// a row on another page: that page first (arrow keys past a page's end, a moved channel)
+		if (this.pageSize && Math.floor(i / this.pageSize) !== this.page) {
+			this.page = Math.floor(i / this.pageSize);
+			this.render();
+		}
 		const td = this.cell(i, j);
 		if (td) {
 			td.tabIndex = 0;

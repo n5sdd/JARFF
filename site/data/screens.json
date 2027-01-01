@@ -2,6 +2,11 @@
  "_about": "The UI gallery (docs/ux/screens) as the site shows it. A radio page shows the first six featured screens the radio has (its build has the features they need), two rows of three; the Screenshots page shows all of them, under the groups below. Each screen's group and the feature switches it needs. Captions are in site/i18n (screen.<name>). The site build fails on a screen missing here. A color page's shots in each gallery highlight color (<name>__<color>) take its entry, and the caption screen.in_color with color.<color>; its shots in the light and high-contrast themes (<name>__light, <name>__high_contrast) take screen.in_theme with theme.<theme>.",
  "featured": [
   "home_dmr",
+  "fork_dual_watch_call",
+  "fork_p25_call",
+  "fork_tx_timer",
+  "home_dmr__navy",
+  "quick_dmr",
   "rx_group",
   "home_dual",
   "channels",
@@ -27,6 +32,45 @@
   "boot": {
    "group": "home",
    "needs": []
+  },
+  "fork_dual_watch": {
+   "group": "home",
+   "needs": [
+    "DUAL_WATCH",
+    "UI_COLOR"
+   ]
+  },
+  "fork_dual_watch_call": {
+   "group": "calls",
+   "needs": [
+    "DUAL_WATCH",
+    "UI_COLOR",
+    "DMR"
+   ]
+  },
+  "fork_tx_timer": {
+   "group": "calls",
+   "needs": [
+    "DMR"
+   ]
+  },
+  "fork_tx_fm_power": {
+   "group": "calls",
+   "needs": [
+    "FM"
+   ]
+  },
+  "fork_p25": {
+   "group": "home",
+   "needs": [
+    "P25"
+   ]
+  },
+  "fork_p25_call": {
+   "group": "calls",
+   "needs": [
+    "P25"
+   ]
   },
   "stub_entry": {
    "group": "tools",
@@ -760,30 +804,30 @@
     "APRS_RX"
    ]
   },
-    "satellite": {
-     "group": "tools",
-     "needs": [
-        "SATELLITE_TLE"
-     ]
-    },
-    "satellite_passes": {
-     "group": "tools",
-     "needs": [
-        "SATELLITE_TLE"
-     ]
-    },
-    "satellite_passes_predicting": {
-     "group": "tools",
-     "needs": [
-        "SATELLITE_TLE"
-     ]
-    },
-    "satellite_tle_text": {
-     "group": "tools",
-     "needs": [
-        "SATELLITE_TLE"
-     ]
-    },
+  "satellite": {
+   "group": "tools",
+   "needs": [
+    "SATELLITE_TLE"
+   ]
+  },
+  "satellite_passes": {
+   "group": "tools",
+   "needs": [
+    "SATELLITE_TLE"
+   ]
+  },
+  "satellite_passes_predicting": {
+   "group": "tools",
+   "needs": [
+    "SATELLITE_TLE"
+   ]
+  },
+  "satellite_tle_text": {
+   "group": "tools",
+   "needs": [
+    "SATELLITE_TLE"
+   ]
+  },
   "gps_sky": {
    "group": "tools",
    "needs": [

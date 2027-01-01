@@ -4,6 +4,7 @@
 // radio core sends, our packets (position, status, messages with acks), the KISS TNC and APRS-IS lines on the host
 // port, and receive (the demodulator, station list, messages to us, digipeater, iGate). Built with CONFIG_APRS_AFSK;
 // the engine (aprs.c) calls in through the aprs_ax25_* functions.
+#include "storage/storage.h"
 #include "config.h"
 #if CONFIG_APRS_AFSK
 #include <string.h>
@@ -320,9 +321,12 @@ void aprs_ax25_identity_from(const settings_t *st)
 
 void aprs_ax25_identity(void)
 {
-	settings_t st;
+	// Not on the stack (about 1 KB, under the codeplug read on the UI task): the storage lock makes it one caller's
+	static settings_t st;
+	storage_lock();
 	settings_read(&st);
 	aprs_ax25_identity_from(&st);
+	storage_unlock();
 }
 
 // --- Small helpers (lock held) ---

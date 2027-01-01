@@ -3,7 +3,10 @@
 // The bands of every board on this radio code, in a header of their own so a host test can check them
 // (tests/rxExtBandsTest.c): one table per RF section (hardware-dm32.md 8.10), the same but for the receive-only
 // ranges either side of the synthesizer's gap
-#if CONFIG_AM_RX
+#if CONFIG_AM_RX && defined(BOARD_AM_CB)
+// the air band and CB, AM receive only (airband-and-broadcast.md 3; CB: JARFF)
+#define BANDS_AM	{ 108000000, 136000000, false }, { 26960000, 27410000, false },
+#elif CONFIG_AM_RX
 #define BANDS_AM	{ 108000000, 136000000, false },	// the air band, AM receive only (airband-and-broadcast.md 3)
 #else
 #define BANDS_AM

@@ -30,9 +30,13 @@ typedef enum {
 	ACT_MONITOR_TOGGLE,	// latch the monitor on / off, as quick tile 5 does (a side key function)
 	ACT_SPLIT,		// repeat, talkaround, reverse in turn on a duplex channel (a side key function)
 	ACT_YSF_ROOMS,		// the Rooms page (a side key function, on a YSF channel)
+	ACT_FM_RADIO,		// broadcast FM on / off (a side key function, CONFIG_BCAST_FM; JARFF)
 	// A home key with a function set (board.home_keys, keyassign.h): the UI turns it into that function on Home and
 	// back into the key's own action elsewhere. The gesture says press or long press
 	ACT_HOME_KEY_1, ACT_HOME_KEY_2, ACT_HOME_KEY_3, ACT_HOME_KEY_4,
+	// Side key functions (JARFF v0.5): the channel (or the VFO's step) up / down, and the volume
+	// up / down on a radio that sets it in software (radio_volume_soft); a knob radio says to use the knob
+	ACT_CH_UP, ACT_CH_DOWN, ACT_VOL_UP, ACT_VOL_DOWN,
 	ACT_COUNT
 } input_action_t;
 

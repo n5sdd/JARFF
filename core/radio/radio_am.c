@@ -7,6 +7,11 @@
 
 bool radio_am_band(uint32_t hz)
 {
+#ifdef BOARD_AM_CB
+	if (hz >= RADIO_CB_LO_HZ && hz < RADIO_CB_HI_HZ) {
+		return true;
+	}
+#endif
 	return hz >= RADIO_AM_LO_HZ && hz < RADIO_AM_HI_HZ;
 }
 

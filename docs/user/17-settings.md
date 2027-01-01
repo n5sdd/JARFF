@@ -56,7 +56,7 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 |---|---|---|---|---|
 | Brightness | 10 to 100 %, steps of 10 | 100 % | Backlight brightness. Also in quick settings, tile 9 | Works |
 | Backlight Dim/Off | 5s/20s, 10s/40s, 30s/2m, 1m/4m, 2m/8m, 10s/dim, 30s/dim, 1m/dim, 2m/dim, Never | 30s/2m on a handheld; **Never** on a radio made for vehicle power, which is read at a glance while driving ([radio notes](23-radios.md)) | Without a key press, the backlight dims to a fifth after the first time and goes off after the second. The "dim" choices dim and never go off | Works |
-| Theme | Dark, Light, High contrast, Night (red) | Dark | The screen colors. Night (red) uses only shades of red on black, so your eyes stay adapted to the dark; RX, TX and warnings differ by brightness and their word, not color. The power-on screen keeps its own colors. Not on radios with a monochrome screen | Works |
+| Theme | Dark, Light, High contrast, Night (red), Navy, Amber, Tactical, Ocean, Slate, Night (green) | Dark | The screen colors. Night (red) uses only shades of red on black, so your eyes stay adapted to the dark; Night (green) is the same in shades of green; RX, TX and warnings differ by brightness and their word, not color. The power-on screen keeps its own colors. Not on radios with a monochrome screen | Works |
 | Highlight color | Default, Red, Orange, Yellow, Teal, Light blue, Purple, Pink | Default | The color of the selected row or tile and of the channel number on Home. Not in the Night theme, which is always red. Not on radios with a monochrome screen | Works |
 | Filled status bar | On, Off | On | Fills the top status line with the highlight color (light gray with Default, white in the high-contrast theme, bright red in Night) and draws its text black. Not on radios with a monochrome screen | Works |
 | Large text | On, Off | Off | Home shows only the status line, the channel and the talk target, large | Works |
@@ -83,6 +83,11 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 | Dual watch delay | 0.5 s, 1 s, 1.5 s, 2 s, 3 s, 5 s | 1 s | How long dual watch stays on a channel after a call ends, for the reply. It looks at the other channel meanwhile and shows **Busy** there ([Dual watch](12-scan.md#the-wait-after-a-call)) | Works |
 | SFR receive | Repeater, First copy, Dual-path RX | Repeater | Experimental. What a single frequency repeater user plays ([Standalone SFR](14-hotspot.md#standalone-sfr)). Repeater: only the repeater's copy. First copy: the talker's or the repeater's copy, whichever arrives first. Dual-path RX: both copies, with each damaged voice frame taken from the other copy. Dual-path RX is missing from builds without it | Works (Repeater). First copy and Dual-path RX depend on the radio: some hear only one copy at a time ([Radio reference](23-radios.md)) |
 | SFR CW ID | Off, 5, 10, 15, 30 min | Off | Experimental. How often a single frequency repeater channel sends its callsign in Morse ([Standalone SFR](14-hotspot.md#standalone-sfr)). The callsign is the radio name's first word (before a space, `-` or `/`), and only if it looks like one: 4 to 7 letters and digits, at least one of each. Otherwise nothing is sent. The ID goes out in FM on the channel once the repeater has carried traffic and has been quiet for 2 s, at most once per interval. Missing from builds without it | Works |
+| Scan speed | 1 to 10 | 3 | JARFF. How fast a scan moves through its channels: 1 the slowest, 10 the fastest | Works |
+| Zone remembers channel | On, Off | On | JARFF. A zone picked again comes back to the channel it was last on, after a power off too | Works |
+| Scan trunked P25 | On, Off | On | JARFF. A zone scan visits P25 trunked channels' control channels ([Scan](12-scan.md)) | Works |
+| Scan screen | Channels, Word only | Channels | JARFF. What Home shows while a scan looks for traffic: each channel in turn, or the word SCANNING alone, which scans faster ([Scan](12-scan.md)) | Works |
+| P25 talkgroup shows | Name, Number | Name | JARFF. What a P25 call (trunked or not) shows for its talkgroup: the name of the contact with its number, or the number ("TG 10100"). The Home screen keeps the caller's ID before it; dual watch shows the talkgroup alone. With Name, a talkgroup no contact names shows its number | Works in the simulator; needs an on-air check |
 
 ### Privacy (key 4)
 
@@ -196,7 +201,7 @@ When the keys lock by themselves and what still works while they are locked ([Ke
 | Diagnostics | The diagnostics page (also **OK**, **6**, **7**) |
 | Backlight tests | Only in builds with `CONFIG_BENCH_DIAG` ([Build configuration](../build-config.md)): a bench tool for measuring the backlight, in English only. **OK** steps through the pages the radio supports. **Raw duty** (the radio's own duty setting, 0 to its maximum): the knob steps 1, **Up** / **Down** 50 (1 on a radio whose channel knob has end stops), digits type a value (it applies when it has as many digits as the maximum; **#** applies a shorter one, **Back** deletes a digit), **\*** changes the PWM rate, holding **OK** switches to full and back; it shows the duty and the rate, and under them the setting over the radio's maximum (`937/1800`) with the on and off time each period. **Brightness**: 0 to 100 % in steps of 10, kept as the Brightness setting (10 % for 0). **PWM rate**: the rates the radio has, at that brightness; the standard rate again on leaving. How to use them: [Backlight curve](../testing/backlight-curve.md) |
 | Factory reset | Puts every setting back to its default ([below](#factory-reset)) |
-| Crash log | What the last crash left, and sending it to the developers ([below](#crash-log)) |
+| Crash log | What the last crash left, and where to report it ([below](#crash-log)) |
 | RX past bands | Only on radios with a range for it: receive above the radio's rated bands, FM only. Off by default. Sensitivity isn't rated there, and the radio never transmits there |
 | Freq trim | Moves the radio's receive and transmit frequency together, for a radio that is off frequency. Measure the error (a frequency counter, a service monitor, or a hotspot's BER test) and enter it with the sign reversed. The page shows what the trim comes to in Hz at 440 MHz and 144 MHz: a radio 2 kHz high at 440 MHz takes about -4.5 ppm (-1980 Hz). The page shows the trim in large type over a slider from -10 to +10, with "+ to increase frequency" under it where the display has room. Up and Down (or the knob) step 0.1 ppm, # flips the sign, digits type it (# 4 5 OK is -4.5 ppm). Takes effect once you stop changing it. Only on radios that have it ([which radios](../feature-matrix.md)). Range -10.0 to +10.0 ppm in 0.1 ppm steps, default 0 |
 | Hardware | Only on radios that need it: facts about the radio the firmware can't detect, such as a board revision (one the radio detects isn't listed). **OK** steps through the choices, holding **OK** stores the one shown. "Not set" shows in the warning color until one is stored, and the radio won't transmit until then. A choice other than the one the radio runs applies from the next start-up |
@@ -250,7 +255,9 @@ sound** (the permit beep at the start, the call end beep at the end and when idl
 - An end tone on air counts in the transmit time-out.
 - On a radio that cannot beep while it transmits, the start tone on the speaker plays just before the radio keys, in
   DMR and in FM: the radio stays on the receive frequency while it plays (at most about a second), the carrier
-  follows, and a **PTT** let go meanwhile never keys. Where the radio has a tone sidetone, an FM start tone set to
+  follows, and a **PTT** let go meanwhile never keys. A channel's 1750 Hz burst starts once the radio keys, after the
+  start tone. The **Tone burst** key keys at once, with no start tone on the speaker; pressed while **PTT** is held,
+  the transmission ends when you let go of **PTT**. Where the radio has a tone sidetone, an FM start tone set to
   Speaker + air is the one that goes on air, heard as it goes, so it keys at once.
 - Output Default always plays the radio's own tone, whatever the chain says: pick Speaker, On air or both to use it.
 
@@ -276,20 +283,10 @@ turn it off.
 
 | Item | What it does |
 |---|---|
-| Send report | Sends the record over DMR to the Send to contact, on the current channel. Takes a few seconds on the air; "Crash report sent" or "Crash report not sent" follows |
-| Send to | The contact the report goes to, private or group: pick it from your contacts (type to find) |
-| After a crash | Off: nothing happens at the restart. Ask: the radio asks whether to send the report. Auto: it sends the report without asking. Off is the default |
-| Clear | Forgets the record |
+| Report on GitHub | Shows the address where problems are reported. Send a photo of the Crash log there |
+| After crash: clear | Forgets the record, once you have noted it |
 
-<img src="../ux/screens/160x120i5/crash_send_to.png" width="200" alt="Crash log, Send to">
-
-With **After a crash** at Ask, the radio asks once after the restart:
-
-<img src="../ux/screens/160x120i5/crash_prompt.png" width="200" alt="The question after a crash">
-
-Ask and Auto need a Send to contact and a DMR channel the radio may transmit on. The report is at most about 150 bytes and
-holds no audio, messages or location: only the crash record and the firmware build. Nothing on the air confirms
-that it arrived.
+The radio sends nothing by itself.
 
 ## Settings without a menu
 

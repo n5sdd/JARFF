@@ -5,13 +5,15 @@
 			<p class="lead">{{t home.lead}}</p>
 			<div class="actions">
 				<a class="btn btn-primary" href="{{home}}flash/index.html">{{t home.cta_flash}}</a>
-				<a class="btn" href="{{home}}docs/user/index.html">{{t home.cta_manual}}</a>
+				<a class="btn" href="{{home}}codeplug/index.html">{{t home.cta_editor}}</a>
+				<a class="btn" href="{{home}}docs/fork/01-overview.html">{{t home.cta_manual}}</a>
 			</div>
 			<p class="small muted">{{t home.codec}}</p>
 			<dl class="feature-rows">
+				<div><dt>{{t home.f_radios}}</dt><dd>{{t home.f_radios_text}}</dd></div>
+				<div><dt>{{t home.f_screen}}</dt><dd>{{t home.f_screen_text}}</dd></div>
 				<div><dt>{{t home.f_voice}}</dt><dd>{{t home.f_voice_text}}</dd></div>
-				<div><dt>{{t home.f_data}}</dt><dd>{{t home.f_data_text}}</dd></div>
-				<div><dt>{{t home.f_network}}</dt><dd>{{t home.f_network_text}}</dd></div>
+				<div><dt>{{t home.f_emerg}}</dt><dd>{{t home.f_emerg_text}}</dd></div>
 				<div><dt>{{t home.f_tools}}</dt><dd>{{t home.f_tools_text}}</dd></div>
 			</dl>
 			<p class="features-all"><a href="{{home}}features/index.html">{{t home.features_all}} →</a></p>
@@ -29,18 +31,18 @@
 	</div>
 	<div class="carousel" data-carousel>
 		<div class="carousel-track" role="region" aria-roledescription="{{t home.carousel}}" aria-label="{{t home.screens_title}}" tabindex="0">
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320i10x5/home_dual_tx_b.png" alt="{{t screen.home_dual_tx_b}}" width="220" height="310" loading="lazy"><figcaption aria-hidden="true">{{t screen.home_dual_tx_b}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/160x120i5/rx_group.png" alt="{{t screen.rx_group}}" width="150" height="120" loading="lazy"><figcaption aria-hidden="true">{{t screen.rx_group}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320i10x5/tools.png" alt="{{t screen.tools}}" width="220" height="310" loading="lazy"><figcaption aria-hidden="true">{{t screen.tools}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/160x120i5/message_view.png" alt="{{t screen.message_view}}" width="150" height="120" loading="lazy"><figcaption aria-hidden="true">{{t screen.message_view}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/160x120i5/zone_offer.png" alt="{{t screen.zone_offer}}" width="150" height="120" loading="lazy"><figcaption aria-hidden="true">{{t screen.zone_offer}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/128x64/home_fm.png" alt="{{t screen.home_fm}}" width="128" height="64" loading="lazy"><figcaption aria-hidden="true">{{t screen.home_fm}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320i10x5/channel.png" alt="{{t screen.channel}}" width="220" height="310" loading="lazy"><figcaption aria-hidden="true">{{t screen.channel}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/128x64/home_dual.png" alt="{{t screen.home_dual}}" width="128" height="64" loading="lazy"><figcaption aria-hidden="true">{{t screen.home_dual}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/160x128/settings.png" alt="{{t screen.settings}}" width="160" height="128" loading="lazy"><figcaption aria-hidden="true">{{t screen.settings}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/160x120i5/position.png" alt="{{t screen.position}}" width="150" height="120" loading="lazy"><figcaption aria-hidden="true">{{t screen.position}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320/quick_dmr.png" alt="{{t screen.quick_dmr}}" width="240" height="320" loading="lazy"><figcaption aria-hidden="true">{{t screen.quick_dmr}}</figcaption></figure>
-			<figure class="carousel-slide"><img src="{{root}}static/img/screens/128x64/tx.png" alt="{{t screen.tx}}" width="128" height="64" loading="lazy"><figcaption aria-hidden="true">{{t screen.tx}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320i10x5/fork_dual_watch_call.png" alt="{{t screen.fork_dual_watch_call}}" width="220" height="310" loading="lazy"><figcaption aria-hidden="true">{{t screen.fork_dual_watch_call}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/160x128/fork_p25_call.png" alt="{{t screen.fork_p25_call}}" width="160" height="128" loading="lazy"><figcaption aria-hidden="true">{{t screen.fork_p25_call}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320i10x5/fork_tx_timer.png" alt="{{t screen.fork_tx_timer}}" width="220" height="310" loading="lazy"><figcaption aria-hidden="true">{{t screen.fork_tx_timer}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/160x128/home_dmr__navy.png" alt="{{t screen.home_dmr}}" width="160" height="128" loading="lazy"><figcaption aria-hidden="true">{{t screen.home_dmr}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320i10x5/fork_p25.png" alt="{{t screen.fork_p25}}" width="220" height="310" loading="lazy"><figcaption aria-hidden="true">{{t screen.fork_p25}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/160x128/fork_tx_fm_power.png" alt="{{t screen.fork_tx_fm_power}}" width="160" height="128" loading="lazy"><figcaption aria-hidden="true">{{t screen.fork_tx_fm_power}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320i10x5/home_fm.png" alt="{{t screen.home_fm}}" width="220" height="310" loading="lazy"><figcaption aria-hidden="true">{{t screen.home_fm}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/160x128/fork_dual_watch.png" alt="{{t screen.fork_dual_watch}}" width="160" height="128" loading="lazy"><figcaption aria-hidden="true">{{t screen.fork_dual_watch}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320i10x5/home_dmr__tactical.png" alt="{{t screen.home_dmr}}" width="220" height="310" loading="lazy"><figcaption aria-hidden="true">{{t screen.home_dmr}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/160x120i5/home_dmr.png" alt="{{t screen.home_dmr}}" width="150" height="120" loading="lazy"><figcaption aria-hidden="true">{{t screen.home_dmr}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320i10x5/quick_dmr.png" alt="{{t screen.quick_dmr}}" width="220" height="310" loading="lazy"><figcaption aria-hidden="true">{{t screen.quick_dmr}}</figcaption></figure>
+			<figure class="carousel-slide"><img src="{{root}}static/img/screens/240x320i10x5/boot.png" alt="{{t screen.boot}}" width="220" height="310" loading="lazy"><figcaption aria-hidden="true">{{t screen.boot}}</figcaption></figure>
 		</div>
 		<div class="carousel-controls" hidden>
 			<button class="carousel-prev" type="button" aria-label="{{t home.screens_prev}}">‹</button>
@@ -56,23 +58,4 @@
 		<a href="{{home}}radios/index.html">{{t home.radios_all}} →</a>
 	</div>
 	<div class="cards">{{{ cards }}}</div>
-</section>
-
-<section class="wrap section">
-	<div class="section-head">
-		<h2>{{t home.dev_title}}</h2>
-		<a href="{{home}}radios/index.html">{{t home.dev_all}} →</a>
-	</div>
-	<div class="dev-grid">
-		<div class="card"><ul class="dev-list">{{{ dev_rows }}}</ul></div>
-		{{{ request_card }}}
-	</div>
-</section>
-
-<section class="wrap section">
-	<div class="section-head">
-		<h2>{{t home.variants_title}}</h2>
-		<a href="{{home}}features/index.html">{{t home.variants_all}} →</a>
-	</div>
-	<div class="cards variants">{{{ variants }}}</div>
 </section>

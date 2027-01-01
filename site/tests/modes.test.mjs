@@ -338,10 +338,17 @@ test("channel form: the mode list offers the radio's kinds; picking one makes th
 	m.channels.push(c);
 	numberAll(m);
 	const mode = (f) => f.find((x) => x.key === "mode");
-	assert.deepEqual(mode(channelForm(m, t, { features: "FM,DMR" })).options(c).map(([v]) => v), ["fm", "dmr"]);
+	assert.deepEqual(mode(channelForm(m, t, { features: "FM,DMR" })).options(c).map(([v]) => v), ["fm", "am", "dmr"]);
 	const form = channelForm(m, t, { features: "FM,DMR,P25" });
 	const f = mode(form);
-	assert.deepEqual(f.options(c).map(([v]) => v), ["fm", "dmr", "k2"]);
+	assert.deepEqual(f.options(c).map(([v]) => v), ["fm", "am", "dmr", "k2"]);
+	// AM (JARFF): an FM record, receive only, in the air band
+	const air = { ...c };
+	f.set(air, "am");
+	assert.equal(air.mode, "fm");
+	assert.equal(air.rxOnly, true);
+	assert.ok(air.rxHz >= 118000000 && air.rxHz < 137000000);
+	assert.equal(f.get(air), "am");
 	const work = { ...c };
 	f.set(work, "k2");
 	assert.equal(work.kind, 2);
